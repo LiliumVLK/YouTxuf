@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+  html{background:#000}
+  html,body{margin:0;height:100%;overflow:hidden}
+  canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
+</style>
+<script>
+/* el fondo, del color de la animación ya antes de pintar nada (si no, las de fondo claro parpadeaban en negro) */
+(function () { var k = +(new URLSearchParams(location.search).get('a') || 0), BG = { 9: '#fff', 13: '#fff', 17: '#fff', 14: '#efe4cd', 21: '#fff' };
+  if (BG[k]) document.documentElement.style.background = BG[k];
+  else if (new URLSearchParams(location.search).get('light') === '1') document.documentElement.style.background = '#fff'; })();
+</script>
+<script src="core.js"></script>
+</head><body>
+<canvas id="gl"></canvas>
+<canvas id="c2"></canvas>
+<script>
+/* solo se carga lo que necesita la animación elegida (el motor 3D pesa ~600 KB) */
+var FILES = [null, null, null, null, null, ['a6_neonpirata.js', 0], null, null, ['a9_bloques.js', 0], ['a10_catalejo.js', 0], ['a11_tele.js', 0], null, ['a13_plastilina.js', 0], ['a14_libro.js', 0], null, null, ['a17_globos.js', 0], ['a18_constelacion.js', 0], null, ['a20_espray.js', 0], ['a21_tostadora.js', 0], ['a22_vaho.js', 0]];   /* solo quedan Neón pirata (6) y Bloques de juguete (9) */
+(function () {
+  var q = new URLSearchParams(location.search);
+  var idx = Math.max(0, Math.min(FILES.length - 1, (+q.get('a') || 1) - 1));
+  if (!FILES[idx]) idx = 8;
+  var list = (FILES[idx][1] ? ['three.min.js'] : []).concat([FILES[idx][0]]);
+  (function next() {
+    if (!list.length) { whenSized(function () { start(idx); }); return; }
+    var sc = document.createElement('script'); sc.src = list.shift(); sc.onload = next; sc.onerror = next; document.head.appendChild(sc);
+  })();
+})();
+/* el WebView puede no tener tamaño todavía al arrancar: esperar a que lo tenga */
+function whenSized(fn) {
+  var n = 0;
+  (function chk() {
+    if ((window.innerWidth > 0 && window.innerHeight > 0) || n++ > 120) fn();
+    else setTimeout(chk, 16);
+  })();
+}
+function start(idx) {
+  var q = new URLSearchParams(location.search);
+  var A = G.anims[idx];
+  var bgCol = A.bg || '#000';
+  /* A.real: animaciones «de mundo real» (un muro, una ventana…): en tema claro no se pasan a negativo, traen su
+     propia versión de día (miran G.DAY) y acaban fundiéndose con el fondo claro de la app */
+  var isLight = q.get('light') === '1';
+  G.DAY = isLight && !!A.real;
+  if (G.DAY) bgCol = A.bgL || '#fff';
+  /* TEMA CLARO: las animaciones de fondo oscuro se pasan «a negativo» conservando los colores (el negro pasa a
+     blanco, el rojo sigue rojo…), para que empiecen y acaben sobre claro, como la app. Las que ya son claras no se tocan. */
+  var LIGHTM = isLight && !A.bg && !A.real;
+  if (LIGHTM) bgCol = '#fff';
+  G.INV = LIGHTM;
+  G.LIGHT = isLight && (!!A.bg || !!A.real);      /* las de fondo claro: al final se funden con el fondo claro de la app */
+  document.documentElement.style.background = document.body.style.background = bgCol;
+  /* como mucho 2 píxeles por punto: a 3 el móvil pinta más del doble de píxeles y no se nota la diferencia */
+  var dpr = Math.min(window.devicePixelRatio || 1, +(q.get('dpr') || 2));
+  var W = window.innerWidth, H = window.innerHeight;
+  var gl = document.getElementById('gl'), c2 = document.getElementById('c2');
+  c2.width = Math.round(W * dpr); c2.height = Math.round(H * dpr);
+  var ctx = c2.getContext('2d');
+  var env = { W: W, H: H, dpr: dpr, ctx: ctx, glCanvas: gl, c2: c2 };
+  gl.style.display = 'none';
+  /* tema claro: lo pintado pasa por un filtro que invierte SOLO la luminosidad (negro ↔ blanco) y deja los colores
+     como están: el rojo del logo sigue rojo, el neón sigue neón */
+  var post = null;
+  if (LIGHTM) {
+    try {
+      var g = gl.getContext('webgl', { alpha: false, antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: !!q.get('cap') });
+      if (g) {
+        var mk = function (type, src) { var sh = g.createShader(type); g.shaderSource(sh, src); g.compileShader(sh); if (!g.getShaderParameter(sh, g.COMPILE_STATUS)) throw new Error('shader'); return sh; };
+        var pr = g.createProgram();
+        g.attachShader(pr, mk(g.VERTEX_SHADER, 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}'));
+        g.attachShader(pr, mk(g.FRAGMENT_SHADER, 'precision mediump float;varying vec2 v;uniform sampler2D t;void main(){vec4 c=texture2D(t,v);float M=max(c.r,max(c.g,c.b)),m=min(c.r,min(c.g,c.b));gl_FragColor=vec4(clamp(c.rgb+(1.-M-m),0.,1.),1.);}'));
+        g.linkProgram(pr);
+        if (!g.getProgramParameter(pr, g.LINK_STATUS)) throw new Error('link');
+        g.useProgram(pr);
+        var vb = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, vb);
+        g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW);
+        var loc = g.getAttribLocation(pr, 'p'); g.enableVertexAttribArray(loc); g.vertexAttribPointer(loc, 2, g.FLOAT, false, 0, 0);
+        var tex = g.createTexture(); g.bindTexture(g.TEXTURE_2D, tex);
+        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
+        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+        g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);      /* lo transparente cuenta como negro (el fondo) */
+        post = function () {
+          if (gl.width !== c2.width || gl.height !== c2.height) { gl.width = c2.width; gl.height = c2.height; }
+          g.viewport(0, 0, gl.width, gl.height);
+          g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, c2);
+          g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+        };
+        gl.style.display = 'block';
+        c2.style.visibility = 'hidden';
+      }
+    } catch (e) { post = null; gl.style.display = 'none'; c2.style.visibility = ''; }
+    if (!post) c2.style.filter = 'invert(1) hue-rotate(180deg)';      /* sin WebGL: una aproximación */
+  }
+  A.setup(env);
+  var lastT = 0;
+  function frame(t) {
+    lastT = t;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.shadowBlur = 0;
+    ctx.clearRect(0, 0, c2.width, c2.height);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    A.render(Math.min(t, A.dur), env);
+    if (post) { try { post(); } catch (e) {} }
+  }
+  function resize(nd) {
+    var w = window.innerWidth || W, h = window.innerHeight || H;
+    env.W = W = w; env.H = H = h; env.dpr = dpr = nd;
+    c2.width = Math.round(w * dpr); c2.height = Math.round(h * dpr);
+    (A.resize || A.setup)(env);
+  }
+  window.addEventListener('resize', function () {
+    var w = window.innerWidth, h = window.innerHeight;
+    if (!w || !h || (w === env.W && h === env.H)) return;
+    resize(dpr);
+    frame(lastT);            /* cambiar el tamaño borra el lienzo: se repinta en el acto para que no parpadee */
+  });
+  window.SPL = {
+    dur: A.dur, name: A.name,
+    renderAt: function (t) { frame(t); return true; },
+    sound: function (ac, out, t0) { A.sound(ac, out, t0); }
+  };
+  if (q.get('cap')) { frame(0); document.title = 'ready'; return; }
+
+  /* ---------- en directo ---------- */
+  /* tapa del color del fondo: mientras se prepara todo no se ve nada a medio pintar */
+  var cover = document.createElement('div');
+  cover.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;z-index:5;background:' + bgCol;
+  document.body.appendChild(cover);
+  frame(0);
+
+  /* SONIDO: todo se programa con el motor de audio PARADO (su reloj no corre), así que montar los sonidos
+     no le roba tiempo a la animación y el primero no llega tarde; al empezar solo hay que darle a «seguir» */
+  var ac = null, aStart = -1, aReady = false, LEAD = 0.12;
+  function buildSound() {
+    if (aReady) return;
+    aReady = true;
+    try { aStart = ac.currentTime + LEAD; A.sound(ac, G.master(ac, ac.destination, .9), aStart); } catch (e) { aStart = -1; }
+  }
+  if (q.get('mute') === '1') aReady = true;
+  else {
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; }
+    if (!ac) aReady = true;
+    else {
+      var sp = null;
+      try { sp = ac.suspend(); } catch (e) {}
+      if (sp && sp.then) sp.then(buildSound, buildSound); else buildSound();
+      setTimeout(buildSound, 500);
+    }
+  }
+
+  function median(a, f) { var s = a.slice().sort(function (x, y) { return x - y; }); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * (f || .5)))] : 16.7; }
+
+  /* 1) esperar a que el WebView vaya fluido (la primera vez arranca a trompicones) y medir cada cuánto refresca la pantalla */
+  var lastF = 0, smoothN = 0, waitStart = performance.now(), vd = [];
+  function warm(now) {
+    var dt = lastF ? now - lastF : 999;
+    lastF = now;
+    if (dt < 40) vd.push(dt);
+    smoothN = dt < 34 ? smoothN + 1 : 0;
+    if ((smoothN >= 8 && aReady) || now - waitStart > 2500) { buildSound0(); preroll(); }
+    else requestAnimationFrame(warm);
+  }
+  function buildSound0() { if (ac && !aReady) buildSound(); }
+
+  /* 2) ensayo con la tapa puesta: se pintan fotogramas de toda la animación para que el móvil prepare ya
+        todo lo que va a necesitar (dibujos guardados, letras, sombras) y no se atasque la primera vez que sale
+        cada cosa. De paso se mide si le da tiempo: si no, se pinta con menos píxeles o a la mitad de fotogramas,
+        siempre a ritmo fijo (un ritmo fijo más bajo se ve fluido; uno alto con saltos, no) */
+  var pace = 1, tries = 0, info = {};
+  function preroll() {
+    var vs = Math.max(5, Math.min(34, median(vd.slice(-12))));
+    var plan = [], k;
+    for (k = 0; k < 48; k++) plan.push([(k + .5) / 48, 0]);       // calentamiento: recorre toda la animación (no se mide)
+    for (k = 0; k < 9; k++) plan.push([(k + .3) / 9, 1]);         // medida
+    var i = 0, prev = 0, ds = [], cost = [];
+    function step(now) {
+      if (prev && plan[i - 1] && plan[i - 1][1]) ds.push(now - prev);
+      prev = now;
+      if (i < plan.length) {
+        if (!plan[i][1]) { for (var n = 0; n < 6 && i < plan.length && !plan[i][1]; n++, i++) frame(plan[i][0] * A.dur); }   // de seis en seis
+        else { var a = performance.now(); frame(plan[i][0] * A.dur); cost.push(performance.now() - a); i++; }
+        requestAnimationFrame(step); return;
+      }
+      var p80 = median(ds, .8), js = median(cost, .8);
+      pace = 1;
+      if (vs < 9.5) pace = 2;      // pantallas de 120/144 Hz: a la mitad (60/72 por segundo), que es un ritmo que el móvil mantiene sin saltos
+      if (vs < 6 && pace === 2 && (p80 > vs * 2.6)) pace = 3;
+      var slow = p80 > vs * pace * 1.35;
+      info = { vs: +vs.toFixed(1), p80: +p80.toFixed(1), js: +js.toFixed(1), pace: pace, dpr: dpr, tries: tries };
+      if (slow && dpr > 1.15 && tries < 2) {                               // sigue sin llegar: menos píxeles y se vuelve a ensayar
+        tries++;
+        resize(Math.max(1.1, dpr * .72));
+        i = 0; prev = 0; ds = []; cost = [];
+        requestAnimationFrame(step); return;
+      }
+      window.SPLINFO = info;
+      try { console.log('splash ' + JSON.stringify(info)); } catch (e) {}
+      go();
+    }
+    requestAnimationFrame(step);
+  }
+
+  /* 3) la animación */
+  function go() {
+    frame(0);
+    var t0 = performance.now(), running = false, ct0 = 0;
+    function wake() { try { if (ac.state !== 'running') { var rp = ac.resume(); if (rp && rp.catch) rp.catch(function () {}); } } catch (e) {} }
+    if (ac && aStart >= 0) {
+      ct0 = ac.currentTime;
+      wake(); setTimeout(wake, 300); setTimeout(wake, 1000);      // por si el móvil tarda en soltar el audio
+      t0 = performance.now() + LEAD * 1000;
+    }
+    var done = false, mid = false, fi = 0, shown = false;
+    function loop(now) {
+      if (pace > 1 && (fi++ % pace)) { requestAnimationFrame(loop); return; }
+      /* la imagen sigue al reloj del SONIDO: si el móvil se atasca, al volver la imagen está donde suena */
+      if (ac && aStart >= 0 && ac.state === 'running' && ac.currentTime > ct0 + .004) {
+        var lat = Math.min(.25, ac.outputLatency || ac.baseLatency || 0);
+        var want = (ac.currentTime - aStart - lat) * 1000, have = now - t0, off = want - have;
+        if (!running) { running = true; if (Math.abs(off) > 30) t0 -= off; }   // al arrancar el audio se toma su reloj tal cual
+        else if (Math.abs(off) > 180) t0 -= off;          // muy lejos (hubo un atasco): se coloca de golpe
+        else if (Math.abs(off) > 10) t0 -= off * 0.1;     // cerca: se corrige poco a poco, sin tirones
+      }
+      var t = (now - t0) / 1000;
+      frame(Math.max(0, t));
+      if (!shown) { shown = true; requestAnimationFrame(function () { if (cover.parentNode) cover.parentNode.removeChild(cover); }); }
+      if (!mid && t >= A.dur * (A.midAt || 0.55)) { mid = true; try { SplashBridge.mid(); } catch (e) {} }
+      if (t >= A.dur && !done) { done = true; try { SplashBridge.done(); } catch (e) {} }
+      if (t < A.dur + 3) requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(warm);
+}
+</script>
+</body></html>

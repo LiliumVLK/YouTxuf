@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#000000</color>
+    <color name="bar">#000000</color>
+    <color name="card">#1A1A22</color>
+    <color name="field">#24242E</color>
+    <color name="text">#F2F2F5</color>
+    <color name="hint">#8A8A96</color>
+    <color name="accent">#FF3B5C</color>
+    <color name="accent2">#FF8A3D</color>
+    <color name="launcher_bg">#FFFFFF</color>
+    <color name="bg_light">#F2F2F2</color>
+</resources>

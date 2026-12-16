@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#p,iframe{position:fixed;top:0;left:0;width:100%;height:100%;border:0;pointer-events:none}</style>
+</head><body><div id="p"></div>
+<script>
+(function () {
+  var VID = '__VID__', START = parseInt('__T__', 10) || 0;
+  var B = window.GarbiBridge, P = null, ready = false, wantPlay = true, ccOn = false;
+  window.onYouTubeIframeAPIReady = function () {
+    P = new YT.Player('p', {
+      width: '100%', height: '100%', videoId: VID, host: 'https://www.youtube.com',
+      playerVars: { autoplay: 1, start: START, playsinline: 1, rel: 0, controls: 0, fs: 0, iv_load_policy: 3,
+        disablekb: 1, cc_load_policy: 0, origin: location.origin, hl: 'es' },
+      events: {
+        onReady: function (e) { ready = true; if (wantPlay) e.target.playVideo(); rep(); },
+        onStateChange: function () { rep(); },
+        onPlaybackRateChange: function () { rep(); },
+        onError: function (e) { try { B.perr(e.data); } catch (x) {} }
+      }
+    });
+  };
+  function rep() {
+    if (!P || !ready || !P.getPlayerState) return;
+    var s = P.getPlayerState(), d = (P.getVideoData && P.getVideoData()) || {};
+    try {
+      B.pstate(JSON.stringify({ st: s, p: s === 1 || ((s === 3 || s === -1) && wantPlay), t: P.getCurrentTime() || 0,
+        d: P.getDuration() || 0, lf: P.getVideoLoadedFraction ? P.getVideoLoadedFraction() : 0,
+        rate: P.getPlaybackRate ? P.getPlaybackRate() : 1, title: d.title || '', author: d.author || '',
+        id: d.video_id || VID, cc: ccOn }));
+    } catch (x) {}
+  }
+  setInterval(rep, 250);
+  function pickTrack() {
+    try {
+      var l = P.getOption('captions', 'tracklist') || [];
+      for (var i = 0; i < l.length; i++) if ((l[i].languageCode || '').indexOf('es') === 0) return l[i];
+      return l[0] || null;
+    } catch (e) { return null; }
+  }
+  window.__garbiCtl = {
+    play: function () { wantPlay = true; if (P && ready) P.playVideo(); },
+    pause: function () { wantPlay = false; if (P && ready) P.pauseVideo(); },
+    toggle: function () { if (!P || !ready) return; var s = P.getPlayerState(); if (s === 1 || s === 3) this.pause(); else this.play(); },
+    pauseAll: function () { this.pause(); },
+    seek: function (t) { if (P && ready) { P.seekTo(Math.max(0, t), true); rep(); } },
+    rate: function (r) { if (P && ready) P.setPlaybackRate(r); },
+    load: function (id, t) { VID = id; wantPlay = true; if (P && ready) P.loadVideoById({ videoId: id, startSeconds: t || 0 }); },
+    cc: function (on) {
+      ccOn = on;
+      if (!P || !ready) return;
+      try {
+        if (on) {
+          P.loadModule('captions');
+          setTimeout(function () { var tr = pickTrack(); if (tr) P.setOption('captions', 'track', { languageCode: tr.languageCode }); }, 600);
+        } else { P.setOption('captions', 'track', {}); P.unloadModule('captions'); }
+      } catch (e) {}
+      rep();
+    },
+    pip: function () {}
+  };
+})();
+</script>
+<script src="https://www.youtube.com/iframe_api"></script>
+</body></html>

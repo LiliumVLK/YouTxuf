@@ -1,0 +1,161 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+/* GUÍA DE LOS ENLACES («mini móvil»): dentro del asistente, un móvil pequeño reproduce la pantalla de ajustes de Android
+   y un dedo va haciendo lo que hay que hacer; debajo, la instrucción del momento y una barra por acción (se puede parar,
+   repetir o saltar a una acción tocándola). La app dice qué paso enseñar: G.set(paso, interruptorApagado). */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{height:100%}
+body{overflow:hidden;background:transparent;color:#f1f1f1;font-family:Roboto,Arial,sans-serif;position:relative;-webkit-font-smoothing:antialiased}
+body.light{color:#0f0f0f}
+#ph{position:absolute;left:50%;top:4px;border-radius:30px;background:#000;border:6px solid #2c2c2c;box-shadow:0 14px 30px rgba(0,0,0,.45);overflow:hidden}
+.light #ph{border-color:#1b1b1b;box-shadow:0 12px 26px rgba(0,0,0,.28)}
+.scr{position:absolute;left:0;top:0;width:360px;height:640px;background:#000;color:#e8e8e8;transform-origin:0 0;overflow:hidden;font-size:15px}
+.scr .hd{position:absolute;left:16px;top:28px;font-size:22px;font-weight:500;display:flex;align-items:center;gap:16px}
+.scr .hd b{font-size:22px;font-weight:400;color:#bbb}
+.scr .app{position:absolute;left:0;right:0;top:112px;text-align:center;font-size:13px}
+.tile{width:54px;height:54px;border-radius:14px;margin:0 auto 8px;display:flex;align-items:center;justify-content:center}
+.tile.yt{background:#fff}.tile.yt:after{content:"";border-left:17px solid #555;border-top:11px solid transparent;border-bottom:11px solid transparent;margin-left:4px}
+.tile.tx img{width:54px}
+.cardx{position:absolute;left:16px;right:16px;border-radius:18px;background:#1e1e1e;display:flex;align-items:center;padding:0 18px;font-weight:500}
+.cardx span{flex:1}
+.switch{width:42px;height:24px;border-radius:12px;background:#2152ff;position:relative}
+.switch i{position:absolute;top:3px;left:21px;width:18px;height:18px;border-radius:9px;background:#fff}
+.sm{position:absolute;left:32px;font-size:11.5px;color:#888}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.dlg{position:absolute;left:14px;right:14px;top:110px;height:500px;border-radius:22px;background:#2a2a2c;padding-top:18px}
+.dlg h4{text-align:center;font-size:14.5px;font-weight:500;margin-bottom:14px}
+.dlg .r{height:44px;display:flex;align-items:center;padding:0 22px 0 20px;font-size:14px}
+.dlg .r span{flex:1}
+.cb{width:18px;height:18px;border-radius:9px;border:1.6px solid #8a8a8a;position:relative}
+.cb i{position:absolute;inset:-1.6px;border-radius:9px;background:#2152ff;transform:scale(0)}
+.cb i:after{content:"";position:absolute;left:5.2px;top:5.2px;width:7.6px;height:7.6px;border-radius:4px;background:#fff}
+.dlg .r.off{color:#666}
+.dlg .bt{position:absolute;left:0;right:0;bottom:20px;display:flex;justify-content:space-around;font-size:13px;font-weight:700;color:#4d7dff;letter-spacing:.3px}
+.lst{position:absolute;left:16px;right:16px;top:330px;border-radius:18px;background:#1e1e1e;padding:8px 0}
+.lst .r{height:38px;display:flex;align-items:center;gap:14px;padding:0 18px;font-size:13.5px}
+.lst .r u{width:16px;height:16px;border-radius:8px;background:#2152ff;position:relative}.lst .r u:after{content:"";position:absolute;left:4.5px;top:4.5px;width:7px;height:7px;border-radius:4px;background:#fff}
+.fg{position:absolute;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,255,255,.42);border:2.5px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.6);z-index:20}
+.okv{position:absolute;inset:0;background:rgba(0,0,0,.8);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;font-size:26px;font-weight:700;color:#fff;z-index:30}
+.okv i{width:120px;height:120px;border-radius:60px;background:#2ba640;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:64px}
+#capt{position:absolute;left:0;right:0;height:44px}
+.capt{position:absolute;inset:0;display:flex;align-items:center;gap:12px;font-size:16px;font-weight:500;padding:0 4px;line-height:1.2}
+.capt i{font-style:normal;width:30px;height:30px;border-radius:15px;background:#f00;color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;flex:none}
+#ctl{position:absolute;left:0;right:0;height:36px;display:flex;align-items:center;gap:4px;color:#aaa}
+.light #ctl{color:#606060}
+#ctl .b{width:40px;height:36px;display:flex;align-items:center;justify-content:center;font-size:19px}
+#ctl .b:active{opacity:.5}
+#bar{flex:1;display:flex;gap:5px;height:36px;align-items:center}
+#bar u{flex:1;height:36px;display:flex;align-items:center}
+#bar u s{display:block;width:100%;height:4px;border-radius:2px;background:#333;position:relative;overflow:hidden}
+.light #bar u s{background:#d0d0d0}
+#bar u s b{position:absolute;inset:0;background:#f00;transform-origin:left;transform:scaleX(0)}
+</style></head><body>
+<div id="ph"><div id="stage"></div></div>
+<div id="capt"></div>
+<div id="ctl"><div class="b" id="rep">⟲</div><div id="bar"></div><div class="b" id="pp">❚❚</div></div>
+<style id="dyn"></style>
+<script>
+(function () {
+  var B = window.GuideBridge || { ready: function () {} };
+  if (/[?&]light=1/.test(location.search)) document.body.className = 'light';
+  var HOSTS = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be', 'www.youtu.be', 'tv.youtube.com'];
+  var T = 1, css = '', S = .66;
+  /* una animación por elemento, toda en tiempos absolutos de la escena; no corren solas: se les pone el instante a mano */
+  var kf = function (name, sel, fr) {
+    var s = '@keyframes ' + name + '{';
+    fr.forEach(function (f) { s += (100 * Math.max(0, Math.min(T, f[0])) / T).toFixed(3) + '%{' + f[1] + '}'; });
+    css += s + '}\n' + sel + '{animation:' + name + ' ' + T + 's linear both paused}\n';
+  };
+  var step = function (name, sel, a, b, t, dt) { kf(name, sel, [[0, a], [t, a], [t + (dt || .2), b], [T, b]]); };
+  var win = function (name, sel, t0, t1, on, off) {
+    on = on || 'opacity:1'; off = off || 'opacity:0';
+    var fr = [[0, off]]; if (t0 > 0) fr.push([t0, off]); fr.push([t0 + .22, on]);
+    if (t1 >= T - .01) fr.push([T, on]); else fr.push([t1, on], [t1 + .22, off], [T, off]);
+    kf(name, sel, fr);
+  };
+  var finger = function (taps) {
+    var P = function (x, y, s, o) { return 'opacity:' + o + ';transform:translate(' + x + 'px,' + y + 'px) scale(' + s + ')'; };
+    var fr = [[0, P(250, 540, 1, 0)], [.5, P(250, 480, 1, 1)]];
+    taps.forEach(function (p) { fr.push([p[0] - .22, P(p[1], p[2], 1, 1)], [p[0], P(p[1], p[2], .72, 1)], [p[0] + .18, P(p[1], p[2], 1, 1)]); });
+    var l = taps[taps.length - 1]; fr.push([l[0] + .45, P(l[1], l[2], 1, 0)], [T, P(l[1], l[2], 1, 0)]);
+    kf('fg', '.fg', fr);
+  };
+  var head = function (tile, name) { return '<div class="hd"><b>←</b>Abrir de forma predeter…</div><div class="app"><div class="tile ' + tile + '">' + (tile === 'tx' ? '<img src="logo.png">' : '') + '</div>' + name + '</div>'; };
+  var caps = [], anims = [], t = 0, playing = true, last = 0;
+  var build = function (n, swOff) {
+    css = ''; caps = [];
+    var h = '';
+    if (n === 1) {
+      T = 5.4;
+      h = head('yt', 'YouTube') + '<div class="cardx" style="top:228px;height:64px"><span>Abrir enlaces compatibles</span><div class="switch sw"><i></i></div></div><div class="sm" style="top:304px">Enlaces que abrir en esta aplicación</div><div class="cardx" style="top:330px;height:64px"><span>7 enlaces verificados</span><b style="color:#888">›</b></div>';
+      step('swb', '.sw', 'background:#2152ff', 'background:#555', 1.5, .18); step('swk', '.sw i', 'left:21px', 'left:3px', 1.5, .18);
+      finger([[1.5, 318, 260], [3.0, 26, 44]]);
+      win('okv', '.okv', 3.6, T);
+      caps = [[0, 2.3, '1', 'Apaga «Abrir enlaces compatibles»'], [2.3, 3.6, '2', 'Vuelve atrás'], [3.6, T, '✓', 'La app detecta sola que ya está']];
+    } else {
+      var o = swOff ? 1.5 : 0, ADD = 1.4 + o, CK = [], i;
+      for (i = 0; i < 6; i++) CK.push(ADD + 1.2 + i * .45);
+      var OK = CK[5] + 1.0, BACK = OK + 1.7; T = BACK + 2.6;
+      var rows = '', lst = '';
+      HOSTS.forEach(function (x, k) { rows += '<div class="r"><span>' + x + '</span><div class="cb c' + k + '"><i></i></div></div>'; if (k < 5) lst += '<div class="r"><u></u>' + x + '</div>'; });
+      h = head('tx', 'YouTxuf') + '<div class="cardx" style="top:228px;height:64px"><span>Abrir enlaces compatibles</span><div class="switch sw"><i></i></div></div><div class="sm" style="top:304px">Enlaces que abrir en esta aplicación</div>'
+        + '<div class="cardx addr" style="top:330px;height:96px;flex-direction:column;align-items:stretch;justify-content:center;gap:16px"><span style="color:#777;flex:none">0 enlaces verificados</span><span style="flex:none">＋&nbsp;&nbsp; Añadir enlace</span></div>'
+        + '<div class="lst">' + lst + '</div><div class="dim"></div><div class="dlg"><h4>10 enlaces compatibles</h4>' + rows + '<div class="r off"><span>music.youtube.com</span><div class="cb" style="border-color:#555"></div></div><div class="bt"><span>CANCELAR</span><span>AÑADIR</span></div></div>';
+      var taps = [];
+      if (swOff) { step('swb', '.sw', 'background:#555', 'background:#2152ff', 1.4, .18); step('swk', '.sw i', 'left:3px', 'left:21px', 1.4, .18); taps.push([1.4, 318, 260]); }
+      taps.push([ADD, 110, 396]);
+      CK.forEach(function (c, k) { taps.push([c, 325, 181 + 44 * k]); step('ck' + k, '.c' + k + ' i', 'transform:scale(0)', 'transform:scale(1)', c, .15); });
+      taps.push([OK, 266, 582], [BACK, 26, 44]);
+      finger(taps);
+      win('dim', '.dim', ADD + .15, OK + .15);
+      kf('dlg', '.dlg', [[0, 'opacity:0;transform:translateY(60px)'], [ADD + .15, 'opacity:0;transform:translateY(60px)'], [ADD + .45, 'opacity:1;transform:none'], [OK + .15, 'opacity:1;transform:none'], [OK + .4, 'opacity:0;transform:translateY(60px)'], [T, 'opacity:0;transform:translateY(60px)']]);
+      step('addr', '.addr', 'opacity:1', 'opacity:0', OK + .15, .2); step('lst', '.lst', 'opacity:0', 'opacity:1', OK + .25, .3);
+      win('okv', '.okv', BACK + .6, T);
+      if (swOff) caps.push([0, ADD - .6, 0, 'Enciende «Abrir enlaces compatibles»']);
+      caps.push([ADD - .6, ADD + .3, 0, 'Pulsa «Añadir enlace»'], [ADD + .3, OK - .6, 0, 'Marca todas las casillas'], [OK - .6, OK + .5, 0, 'Pulsa «Añadir»'], [OK + .5, BACK + .6, 0, 'Vuelve atrás'], [BACK + .6, T, '✓', 'La app detecta sola que ya está']);
+      caps[0][0] = 0;
+      caps.forEach(function (c, k) { if (c[2] === 0) c[2] = String(k + 1); });
+    }
+    var ch = '', bh = '';
+    caps.forEach(function (c, k) {
+      win('cp' + k, '.cp' + k, c[0], c[1]);
+      ch += '<div class="capt cp' + k + '"><i>' + c[2] + '</i><span></span></div>';
+      if (c[2] !== '✓') { bh += '<u data-t="' + c[0] + '"><s><b class="bb' + k + '"></b></s></u>'; kf('bb' + k, '.bb' + k, [[0, 'transform:scaleX(0)'], [c[0], 'transform:scaleX(0)'], [c[1], 'transform:scaleX(1)'], [T, 'transform:scaleX(1)']]); }
+    });
+    document.getElementById('dyn').textContent = css;
+    document.getElementById('stage').innerHTML = '<div class="scr" id="scr">' + h + '<div class="fg"></div><div class="okv"><i>✓</i>¡Así de fácil!</div></div>';
+    var ce = document.getElementById('capt'); ce.innerHTML = ch;
+    caps.forEach(function (c, k) { ce.children[k].querySelector('span').textContent = c[3]; });
+    var bar = document.getElementById('bar'); bar.innerHTML = bh;
+    [].forEach.call(bar.children, function (u) { u.addEventListener('click', function () { t = +u.getAttribute('data-t') + .01; seek(); }); });
+    fit();
+    anims = document.getAnimations ? document.getAnimations() : [];
+    anims.forEach(function (a) { try { a.pause(); } catch (e) {} });
+    t = 0; seek(); setPlaying(true);
+  };
+  var seek = function () { for (var i = 0; i < anims.length; i++) anims[i].currentTime = t * 1000; };
+  var setPlaying = function (p) { playing = p; document.getElementById('pp').textContent = p ? '❚❚' : '▶'; };
+  var fit = function () {       /* el móvil ocupa todo el alto que dejan la instrucción y los controles */
+    var W = innerWidth, H = innerHeight, ph = document.getElementById('ph'), scr = document.getElementById('scr');
+    var availH = H - 4 - 44 - 36 - 16, s = Math.max(.3, Math.min((availH - 12) / 640, (W - 24) / 360, .9));
+    ph.style.width = Math.round(360 * s + 12) + 'px'; ph.style.height = Math.round(640 * s + 12) + 'px'; ph.style.marginLeft = -Math.round((360 * s + 12) / 2) + 'px';
+    ph.style.borderRadius = Math.round(40 * s) + 'px';
+    if (scr) scr.style.transform = 'scale(' + s + ')';
+    var y = 4 + Math.round(640 * s + 12) + 8;
+    document.getElementById('capt').style.top = y + 'px'; document.getElementById('ctl').style.top = (y + 46) + 'px';
+  };
+  addEventListener('resize', fit);
+  document.getElementById('pp').addEventListener('click', function () { setPlaying(!playing); });
+  document.getElementById('rep').addEventListener('click', function () { t = 0; seek(); setPlaying(true); });
+  document.getElementById('ph').addEventListener('click', function () { setPlaying(!playing); });
+  var tick = function (now) {
+    var dt = Math.min(.1, (now - last) / 1000); last = now;
+    if (playing && anims.length) { t += dt; if (t >= T) t = 0; seek(); }     /* al acabar vuelve a empezar */
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(function (n) { last = n; requestAnimationFrame(tick); });
+  var cur = '';
+  window.G = { set: function (n, swOff) { var k = n + '/' + !!swOff; if (k === cur) return; cur = k; build(n, !!swOff); }, time: function (x) { t = x; seek(); setPlaying(false); } };
+  B.ready();
+})();
+</script></body></html>

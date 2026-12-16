@@ -1,0 +1,169 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+/* BIENVENIDA (diseño «Ilustraciones»): media pantalla con una escena animada por paso sobre un degradado rojo, y abajo
+   una hoja con el texto y el botón. La app dice qué pasos hay (W.init) y esta página avisa de lo que se pulsa. */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{height:100%}
+body{overflow:hidden;background:#0f0f0f;color:#f1f1f1;font-family:Roboto,Arial,sans-serif;position:relative;-webkit-font-smoothing:antialiased;opacity:0;transition:opacity .25s}
+body.on{opacity:1}
+body.light{background:#fff;color:#0f0f0f}
+.ic{display:block;flex:none}
+.hero{position:absolute;left:0;right:0;top:0;bottom:288px;overflow:hidden;background:#8a0000}
+.bg{position:absolute;inset:0;opacity:0;transition:opacity .6s}
+.bg.on{opacity:1}
+.b-intro{background:linear-gradient(160deg,#ff2d2d,#8a0000)}
+.b-links{background:linear-gradient(160deg,#ff5a36,#b3123f)}
+.b-notif{background:linear-gradient(160deg,#ff7a1a,#c21a1a)}
+.b-done{background:linear-gradient(160deg,#ff2d2d,#5a0000)}
+.blob{position:absolute;border-radius:50%;background:rgba(255,255,255,.1);animation:fl 5s ease-in-out infinite}
+@keyframes fl{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}
+/* la escena se dibuja en un lienzo de 405×300 que se escala al hueco */
+#il{position:absolute;left:50%;top:50%;width:405px;height:300px;margin:-150px 0 0 -202px}
+.il{position:absolute;inset:0;animation:iin .5s both}
+.il.out{animation:iout .28s forwards}
+@keyframes iin{0%{opacity:0;transform:scale(.8)}100%{opacity:1;transform:none}}
+@keyframes iout{0%{opacity:1}100%{opacity:0;transform:scale(1.15)}}
+/* 1: los anuncios salen volando del vídeo */
+.scr{position:absolute;left:92px;top:40px;width:220px;height:140px;border-radius:18px;background:#fff;box-shadow:0 16px 36px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}
+.scr .bar{position:absolute;left:14px;right:14px;bottom:12px;height:5px;border-radius:3px;background:#e3e3e3}
+.scr .bar:after{content:"";position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:#f00;animation:grow 2.6s .4s both}
+@keyframes grow{from{width:6%}to{width:72%}}
+.ad{position:absolute;background:#ffd23f;color:#3a2b00;font-weight:800;font-size:13px;padding:6px 10px;border-radius:8px;box-shadow:0 6px 14px rgba(0,0,0,.3)}
+.ad1{left:70px;top:22px;animation:fly1 .7s .9s both}.ad2{left:262px;top:92px;animation:fly2 .7s 1.15s both}.ad3{left:108px;top:168px;animation:fly3 .7s 1.4s both}
+@keyframes fly1{to{transform:translate(-160px,-120px) rotate(-40deg);opacity:0}}
+@keyframes fly2{to{transform:translate(170px,-60px) rotate(35deg);opacity:0}}
+@keyframes fly3{to{transform:translate(-140px,150px) rotate(-25deg);opacity:0}}
+.feat{position:absolute;left:0;right:0;top:214px;display:flex;justify-content:center;gap:8px;color:#fff}
+.feat span{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.28);border-radius:16px;padding:7px 11px;font-size:13px;font-weight:500;animation:iin .4s both;white-space:nowrap}
+.feat span:nth-child(1){animation-delay:1.6s}.feat span:nth-child(2){animation-delay:1.75s}.feat span:nth-child(3){animation-delay:1.9s}
+/* 2: el enlace del chat vuela a la app */
+.bub{position:absolute;left:44px;top:36px;width:190px;border-radius:18px 18px 18px 4px;background:#fff;color:#111;padding:12px 14px 34px;font-size:13px;box-shadow:0 12px 28px rgba(0,0,0,.3)}
+.bub b{display:block;height:8px;border-radius:4px;background:#ddd;margin-top:7px;width:80%}
+.chip{position:absolute;left:58px;top:92px;display:flex;align-items:center;gap:6px;background:#111;color:#fff;border-radius:14px;padding:7px 11px;font-size:12px;font-weight:700;box-shadow:0 6px 14px rgba(0,0,0,.4);animation:tofly 1s .9s both}
+@keyframes tofly{0%{transform:none}60%{transform:translate(150px,90px) scale(1.1)}100%{transform:translate(196px,112px) scale(.2);opacity:0}}
+.app{position:absolute;left:236px;top:168px;width:120px;filter:drop-shadow(0 12px 20px rgba(0,0,0,.4));animation:bump .5s 1.8s both}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.22)}100%{transform:scale(1)}}
+.okb{position:absolute;left:326px;top:158px;width:40px;height:40px;border-radius:50%;background:#2ba640;border:3px solid #fff;display:flex;align-items:center;justify-content:center;transform:scale(0);animation:okp .45s 2.2s forwards}
+@keyframes okp{0%{transform:scale(0)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
+/* 3: campana y avisos */
+.bell{position:absolute;left:142px;top:20px;width:120px;height:120px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 14px 30px rgba(0,0,0,.3)}
+.bell .ic{transform-origin:50% 8%;animation:swing 1.3s .5s both}
+@keyframes swing{0%,100%{transform:rotate(0)}15%{transform:rotate(18deg)}35%{transform:rotate(-15deg)}55%{transform:rotate(10deg)}75%{transform:rotate(-6deg)}}
+.nt{position:absolute;left:52px;right:52px;height:54px;border-radius:14px;background:rgba(0,0,0,.34);color:#fff;display:flex;align-items:center;gap:10px;padding:0 12px;font-size:13px;font-weight:500;animation:nin .5s both}
+.nt i{width:34px;height:34px;border-radius:8px;background:rgba(255,255,255,.85);flex:none}
+.nt.a{top:160px;animation-delay:.7s}.nt.b{top:222px;animation-delay:1s}
+@keyframes nin{0%{opacity:0;transform:translateX(60px)}100%{opacity:1;transform:none}}
+/* 4: listo */
+.rays{position:absolute;left:52px;top:0;width:300px;height:300px;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.14) 0 12deg,transparent 12deg 30deg);animation:spin 14s linear infinite;-webkit-mask:radial-gradient(circle,#000 30%,transparent 70%)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.big{position:absolute;left:112px;top:86px;width:180px;filter:drop-shadow(0 14px 24px rgba(0,0,0,.45));animation:pop .7s .2s both}
+@keyframes pop{0%{transform:scale(0) rotate(-20deg)}60%{transform:scale(1.15)}100%{transform:none}}
+/* la hoja de abajo */
+.sheet{position:absolute;left:0;right:0;bottom:0;height:320px;border-radius:32px 32px 0 0;background:#0f0f0f;overflow:hidden}
+.light .sheet{background:#fff}
+.pg{position:absolute;inset:0;padding:30px 28px 26px;display:flex;flex-direction:column;animation:pin .4s .08s both}
+.pg.back{animation-name:pinb}
+.pg.out{animation:pout .26s forwards}.pg.out.back{animation-name:poutb}
+@keyframes pin{0%{opacity:0;transform:translateX(50px)}100%{opacity:1;transform:none}}
+@keyframes pinb{0%{opacity:0;transform:translateX(-50px)}100%{opacity:1;transform:none}}
+@keyframes pout{0%{opacity:1}100%{opacity:0;transform:translateX(-50px)}}
+@keyframes poutb{0%{opacity:1}100%{opacity:0;transform:translateX(50px)}}
+.kick{font-size:12px;font-weight:700;letter-spacing:2px;color:#ff4b4b}
+.light .kick{color:#e00000}
+h1{font-size:26px;font-weight:700;margin-top:8px;line-height:1.2}
+p{font-size:15px;color:#aaa;line-height:1.45;margin-top:8px}
+.light p{color:#606060}
+.sp{flex:1}
+.ft{display:flex;align-items:center;gap:14px}
+.dots{display:flex;gap:6px}
+.dots i{width:7px;height:7px;border-radius:4px;background:#3a3a3a;transition:width .3s,background .3s}
+.light .dots i{background:#cfcfcf}
+.dots i.on{width:22px;background:#f00}
+.btn{flex:1;height:56px;border-radius:28px;background:#f00;color:#fff;font-size:16px;font-weight:700;letter-spacing:.4px;display:flex;align-items:center;justify-content:center;text-transform:uppercase;transition:transform .12s,background .12s}
+.btn:active{transform:scale(.97);background:#d40000}
+.sk{font-size:14px;color:#aaa;padding:14px 4px}
+.light .sk{color:#606060}
+.sk:active{opacity:.6}
+</style></head><body>
+<div class="hero">
+ <div class="bg b-intro"></div><div class="bg b-links"></div><div class="bg b-notif"></div><div class="bg b-done"></div>
+ <div class="blob" style="left:-40px;bottom:30px;width:150px;height:150px"></div><div class="blob" style="right:-50px;top:30px;width:170px;height:170px;animation-delay:-2s"></div><div class="blob" style="left:60px;top:40px;width:40px;height:40px;animation-delay:-1s"></div>
+ <div id="il"></div>
+</div>
+<div class="sheet" id="sheet"></div>
+<script>
+(function () {
+  var B = window.WelcomeBridge || { next: function () {}, links: function () {}, notif: function () {}, finish: function () {}, ready: function () {} };
+  if (/[?&]light=1/.test(location.search)) document.body.className = 'light';
+  var S = function (body, size, col, fill) {
+    return '<svg class="ic" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" ' + (fill ? 'fill="' + col + '"' : 'fill="none" stroke="' + col + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"') + '>' + body + '</svg>';
+  };
+  var IC = {
+    shield: '<path d="M12 2.5 4.5 5.3v5.9c0 4.7 3.2 9 7.5 10.3 4.3-1.3 7.5-5.6 7.5-10.3V5.3z"/><path d="M8.6 12.2l2.4 2.4 4.6-4.9"/>',
+    link: '<path d="M10.2 13.8a4 4 0 0 0 5.7 0l2.9-2.9a4 4 0 0 0-5.7-5.7l-1.2 1.2"/><path d="M13.8 10.2a4 4 0 0 0-5.7 0l-2.9 2.9a4 4 0 0 0 5.7 5.7l1.2-1.2"/>',
+    bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 1.8H4.4z"/><path d="M10 20.5a2 2 0 0 0 4 0"/><path d="M12 3v2"/>',
+    check: '<path d="M5 12.6l4.4 4.4L19 7.4"/>',
+    down: '<path d="M12 3.5v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M5 20h14"/>',
+    head: '<path d="M4.5 14v-2a7.5 7.5 0 0 1 15 0v2"/><path d="M4.5 14h2.7v5.5H5.5a1 1 0 0 1-1-1z"/><path d="M19.5 14h-2.7v5.5h1.7a1 1 0 0 0 1-1z"/>',
+    play: '<path d="M8.5 5.2v13.6L19.5 12z"/>'
+  };
+  var cfg = { pages: ['intro', 'done'], linksOk: false, anon: false }, at = -1;
+  var ART = {
+    intro: function () { return '<div class="scr">' + S(IC.play, 64, '#f00', true) + '<div class="bar"></div></div><div class="ad ad1">ANUNCIO</div><div class="ad ad2">AD</div><div class="ad ad3">PATROCINIO</div><div class="feat"><span>' + S(IC.shield, 16, '#fff') + 'Sin anuncios</span><span>' + S(IC.head, 16, '#fff') + 'Segundo plano</span><span>' + S(IC.down, 16, '#fff') + 'Descargas</span></div>'; },
+    links: function () { return '<div class="bub">¡Mira este vídeo!<b></b></div><div class="chip">' + S(IC.link, 15, '#fff') + 'youtu.be/…</div><img class="app" src="logo.png">' + (cfg.linksOk ? '<div class="okb">' + S(IC.check, 22, '#fff') + '</div>' : ''); },
+    notif: function () { return '<div class="bell">' + S(IC.bell, 66, '#e01010') + '</div><div class="nt a"><i></i>Nuevo vídeo de tu canal favorito</div><div class="nt b"><i></i>Descarga completada</div>'; },
+    done: function () { return '<div class="rays"></div><img class="big" src="logo.png">'; }
+  };
+  var steps = function () { return cfg.pages.filter(function (p) { return p === 'links' || p === 'notif'; }); };
+  var TXT = {
+    intro: function () {
+      var n = steps().length;
+      return { k: 'BIENVENIDO', h: 'Esto es YouTxuf', p: 'YouTube sin anuncios, a tu manera.' + (n ? ' Lo dejamos listo en ' + (n === 1 ? 'un paso.' : n + ' pasos.') : ''), b: 'Empezar', go: next };
+    },
+    links: function () {
+      var st = steps(), k = 'PASO ' + (st.indexOf('links') + 1) + ' DE ' + st.length;
+      if (cfg.linksOk) return { k: k + ' · HECHO', h: 'Enlaces de YouTube', p: 'Los vídeos que te manden por WhatsApp, Telegram o el navegador ya se abren aquí.', b: 'Continuar', go: next, s: 'Repasar', sgo: function () { B.links(); } };
+      return { k: k, h: 'Enlaces de YouTube', p: 'Que los vídeos que te manden por WhatsApp o Telegram se abran aquí y no en la app de YouTube.', b: 'Configurar', go: function () { B.links(); }, s: 'Ahora no', sgo: next };
+    },
+    notif: function () {
+      var st = steps();
+      return { k: 'PASO ' + (st.indexOf('notif') + 1) + ' DE ' + st.length, h: 'Avisos', p: 'Controles con la pantalla apagada, el progreso de las descargas y los vídeos nuevos de tus canales.', b: 'Permitir', go: function () { B.notif(); }, s: 'Ahora no', sgo: next };
+    },
+    done: function () {
+      return cfg.anon ? { k: 'HECHO', h: '¡Todo listo!', p: 'Solo queda iniciar sesión para tener tus suscripciones (o entrar sin cuenta).', b: 'Continuar', go: function () { B.finish(); } }
+                      : { k: 'HECHO', h: '¡Todo listo!', p: 'Ya puedes ver YouTube a tu manera.', b: 'Entrar', go: function () { B.finish(); } };
+    }
+  };
+  var fit = function () {      /* la escena (405×300) se escala a lo que quepa en la parte de arriba */
+    var hero = document.querySelector('.hero'), il = document.getElementById('il');
+    var s = Math.min(hero.clientWidth / 405, (hero.clientHeight - 40) / 300, 1.6);
+    il.style.transform = 'translateY(6px) scale(' + s + ')';
+  };
+  window.addEventListener('resize', fit);
+  var show = function (back) {
+    var kind = cfg.pages[at], il = document.getElementById('il'), sh = document.getElementById('sheet');
+    [].forEach.call(document.querySelectorAll('.bg'), function (b) { b.classList.toggle('on', b.classList.contains('b-' + kind)); });
+    /* lo de antes se va; lo nuevo entra */
+    [].forEach.call(il.children, function (o) { o.classList.add('out'); setTimeout(function () { o.remove(); }, 300); });
+    [].forEach.call(sh.children, function (o) { o.classList.add('out'); if (back) o.classList.add('back'); else o.classList.remove('back'); setTimeout(function () { o.remove(); }, 280); });
+    var a = document.createElement('div'); a.className = 'il'; a.innerHTML = ART[kind](); il.appendChild(a);
+    var t = TXT[kind](), pg = document.createElement('div'); pg.className = 'pg' + (back ? ' back' : '');
+    var dots = cfg.pages.map(function (p, i) { return '<i class="' + (i === at ? 'on' : '') + '"></i>'; }).join('');
+    pg.innerHTML = '<div class="kick"></div><h1></h1><p></p><div class="sp"></div><div class="ft"><div class="dots">' + dots + '</div>' + (t.s ? '<div class="sk"></div>' : '') + '<div class="btn"></div></div>';
+    pg.querySelector('.kick').textContent = t.k; pg.querySelector('h1').textContent = t.h; pg.querySelector('p').textContent = t.p;
+    var btn = pg.querySelector('.btn'); btn.textContent = t.b; btn.addEventListener('click', t.go);
+    if (t.s) { var sk = pg.querySelector('.sk'); sk.textContent = t.s; sk.addEventListener('click', t.sgo); }
+    sh.appendChild(pg);
+    fit();
+  };
+  function next() { if (at >= cfg.pages.length - 1) { B.finish(); return; } at++; show(false); }
+  window.W = {
+    init: function (c) { cfg = c; at = 0; document.body.classList.add('on'); show(false); },
+    next: next,
+    back: function () { if (at > 0) { at--; show(true); } else B.finish(); },
+    /* la app avisa de cómo ha quedado lo de los enlaces al cerrarse el asistente */
+    links: function (ok, advance) { cfg.linksOk = ok; if (cfg.pages[at] !== 'links') return; if (ok && advance) next(); else show(false); }
+  };
+  B.ready();
+})();
+</script></body></html>

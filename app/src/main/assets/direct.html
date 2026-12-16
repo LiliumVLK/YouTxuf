@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+#movie_player,.html5-video-container{position:absolute;inset:0;background:#000}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+video::cue{background:rgba(0,0,0,.55);color:#fff;font-size:5.5vh}
+</style></head>
+<body>
+<div id="movie_player" class="html5-video-player">
+  <div class="html5-video-container"><video class="html5-main-video" playsinline preload="auto"></video></div>
+</div>
+<audio id="garbi-audio" preload="auto"></audio>
+<script>/*__HLSJS__*/</script>
+<script>
+(function () {
+  'use strict';
+  /* Reproductor propio para los vídeos que YouTube no deja insertar:
+     imagen y sonido por separado (como hace YouTube), sincronizados, con la misma API que el de YouTube. */
+  var CFG = __CFG__;
+  var p = document.getElementById('movie_player');
+  var v = document.querySelector('video');
+  var a = document.getElementById('garbi-audio');
+  var hasAudio = !!CFG.audio;
+  var want = true, ended = false, errCbs = [], stateCbs = [], rate = 1, qCur = '';
+  var lastSync = 0, holdV = false;
+
+  function pick(q) {
+    var l = CFG.videos;
+    if (!l.length) return null;
+    for (var i = 0; i < l.length; i++) if (l[i].q === q) return l[i];
+    return l[0];
+  }
+  var hls = null;
+  /* directo: emisión HLS (nativa si el móvil la entiende; si no, con hls.js) */
+  function startLive() {
+    qCur = 'auto';
+    if (window.Hls && Hls.isSupported()) {
+      hls = new Hls({ lowLatencyMode: false, liveSyncDurationCount: 3, backBufferLength: 90, maxBufferLength: 30 });
+      hls.on(Hls.Events.ERROR, function (ev, d) {
+        if (!d.fatal) return;
+        if (d.type === Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad();
+        else if (d.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError();
+        else fireErr(150);
+      });
+      hls.loadSource(CFG.hls); hls.attachMedia(v);
+      hls.on(Hls.Events.MANIFEST_PARSED, function () { if (want) play(); });
+    } else if (v.canPlayType('application/vnd.apple.mpegurl')) {
+      v.src = CFG.hls;
+      if (want) play();
+    } else fireErr(150);
+  }
+  function liveEdge() {
+    try { if (hls && hls.liveSyncPosition) return hls.liveSyncPosition; if (v.seekable.length) return v.seekable.end(v.seekable.length - 1) - 3; } catch (e) {}
+    return v.currentTime;
+  }
+  function setSrc(q, t) {
+    if (CFG.live) { if (!hls && !v.src) startLive(); return; }
+    var s = pick(q);
+    if (!s) return;
+    qCur = s.q;
+    var wasPlaying = want;
+    v.src = s.url;
+    if (t > 0) { try { v.currentTime = t; } catch (e) {} }
+    if (wasPlaying) play();
+  }
+  function play() {
+    want = true; ended = false;
+    var r = v.play(); if (r && r.catch) r.catch(function () {});
+    if (hasAudio) { syncA(true); var r2 = a.play(); if (r2 && r2.catch) r2.catch(function () {}); }
+  }
+  function pause() {
+    want = false;
+    v.pause();
+    if (hasAudio) a.pause();
+  }
+  function syncA(force) {
+    if (!hasAudio) return;
+    var d = a.currentTime - v.currentTime;
+    if ((force && Math.abs(d) > 0.05) || Math.abs(d) > 0.3) { try { a.currentTime = v.currentTime; } catch (e) {} }
+    if (a.playbackRate !== v.playbackRate) a.playbackRate = v.playbackRate;
+  }
+  function fireErr(c) { errCbs.forEach(function (n) { try { (typeof n === 'function' ? n : window[n])(c); } catch (e) {} }); }
+
+  if (hasAudio) {
+    a.src = CFG.audio;
+    v.muted = true;
+    v.addEventListener('playing', function () { if (want && a.paused && !holdV) { syncA(false); a.play().catch(function () {}); } });
+    v.addEventListener('waiting', function () { if (!a.paused && !holdV) a.pause(); });
+    v.addEventListener('pause', function () { if (!a.paused && !holdV) a.pause(); });
+    v.addEventListener('seeking', function () { syncA(true); });
+    v.addEventListener('ratechange', function () { a.playbackRate = v.playbackRate; });
+    /* si el sonido se queda sin datos, la imagen lo espera (sin reajustar nada, para no entrar en bucle) */
+    a.addEventListener('waiting', function () { if (!v.paused && want) { holdV = true; v.pause(); } });
+    a.addEventListener('playing', function () { if (holdV) { holdV = false; if (want) v.play().catch(function () {}); } });
+    a.addEventListener('canplay', function () { if (holdV && want) { a.play().catch(function () {}); } });
+    v.addEventListener('timeupdate', function () {
+      var now = Date.now();
+      if (now - lastSync > 3000 && !v.paused && !a.paused) { lastSync = now; syncA(false); }
+    });
+    a.addEventListener('error', function () { fireErr(150); });
+  }
+  v.addEventListener('ended', function () { ended = true; if (hasAudio) a.pause(); });
+  v.addEventListener('error', function () { fireErr(150); });
+  if (CFG.start > 0) v.currentTime = CFG.start;
+
+  // ---- la misma API que el reproductor de YouTube
+  p.getPlayerState = function () {
+    if (ended) return 0;
+    if (!v.currentSrc || v.readyState === 0) return want ? 3 : -1;
+    if (holdV && want) return 3;
+    if (v.paused) return 2;
+    if (v.readyState < 3 || (hasAudio && a.readyState < 3)) return 3;
+    return 1;
+  };
+  p.playVideo = play;
+  p.pauseVideo = pause;
+  p.seekTo = function (t) { ended = false; try { v.currentTime = Math.max(0, t); } catch (e) {} syncA(true); };
+  p.getCurrentTime = function () { return v.currentTime || 0; };
+  p.getDuration = function () {
+    if (CFG.live) { try { return v.seekable.length ? v.seekable.end(v.seekable.length - 1) : v.currentTime; } catch (e) { return v.currentTime; } }
+    return isFinite(v.duration) && v.duration > 0 ? v.duration : CFG.dur;
+  };
+  p.getProgressState = function () {
+    var st = 0, en = v.currentTime;
+    try { if (v.seekable.length) { st = v.seekable.start(0); en = v.seekable.end(v.seekable.length - 1); } } catch (e) {}
+    return { current: v.currentTime, seekableStart: st, seekableEnd: CFG.live ? liveEdge() : en, isAtLiveHead: CFG.live ? (liveEdge() - v.currentTime < 12) : false };
+  };
+  p.seekToLiveHead = function () { try { v.currentTime = liveEdge(); } catch (e) {} play(); };
+  p.getVideoLoadedFraction = function () {
+    try { var d = p.getDuration(); if (!d || !v.buffered.length) return 0; return Math.min(1, v.buffered.end(v.buffered.length - 1) / d); } catch (e) { return 0; }
+  };
+  p.getPlaybackRate = function () { return v.playbackRate; };
+  p.setPlaybackRate = function (r) { rate = r; v.playbackRate = r; if (hasAudio) a.playbackRate = r; };
+  p.getVideoData = function () { return { title: CFG.title, author: CFG.author, video_id: CFG.id, isLive: !!CFG.live, isLiveContent: !!CFG.live, allowLiveDvr: true }; };
+  p.addEventListener = function (ev, cb) { if (ev === 'onError') errCbs.push(cb); else if (ev === 'onStateChange') stateCbs.push(cb); };
+  p.removeEventListener = function () {};
+  p.mute = function () { (hasAudio ? a : v).muted = true; };
+  p.unMute = function () { (hasAudio ? a : v).muted = false; };
+  p.isMuted = function () { return (hasAudio ? a : v).muted; };
+  p.setVolume = function (x) { (hasAudio ? a : v).volume = Math.max(0, Math.min(1, x / 100)); };
+  p.getAvailableQualityLevels = function () { return CFG.videos.map(function (s) { return s.q; }).concat(['auto']); };
+  p.getPlaybackQuality = function () { return qCur; };
+  p.setPlaybackQualityRange = function (q) { if (q === 'auto') q = CFG.def; if (q !== qCur) setSrc(q, v.currentTime); };
+  p.setPlaybackQuality = function () {};
+  p.getAvailableAudioTracks = function () { return []; };
+  p.getAudioTrack = function () { return null; };
+  p.setAudioTrack = function () {};
+  p.getPlayerResponse = function () { return CFG.sb ? { storyboards: { playerStoryboardSpecRenderer: { spec: CFG.sb } } } : {}; };
+  p.getOption = function (m, k) { return k === 'tracklist' ? CFG.subs : null; };
+  p.setOption = function (m, k, val) {
+    if (m !== 'captions' || k !== 'track') return;
+    var old = v.querySelectorAll('track');
+    for (var i = 0; i < old.length; i++) old[i].remove();
+    if (!val || !val.languageCode) return;
+    var s = null;
+    for (var j = 0; j < CFG.subs.length; j++) if (CFG.subs[j].languageCode === val.languageCode) s = CFG.subs[j];
+    if (!s) return;
+    var tr = document.createElement('track');
+    tr.kind = 'subtitles'; tr.srclang = s.languageCode; tr.src = s.url; tr.default = true;
+    v.appendChild(tr);
+    tr.addEventListener('load', function () { try { tr.track.mode = 'showing'; } catch (e) {} });
+    try { tr.track.mode = 'showing'; } catch (e) {}
+  };
+  p.loadModule = function () {};
+  p.unloadModule = function () { p.setOption('captions', 'track', {}); };
+  p.loadVideoById = function () {};
+
+  setSrc(CFG.def, CFG.start);
+})();
+</script>
+</body></html>

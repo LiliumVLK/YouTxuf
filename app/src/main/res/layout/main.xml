@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/bg">
+
+    <!-- Páginas de YouTube -->
+    <eus.garbi.YtWebView android:id="@+id/web" android:layout_width="match_parent" android:layout_height="match_parent" />
+
+    <!-- Página del vídeo (título, comentarios, relacionados): sube y baja con el reproductor -->
+    <eus.garbi.YtWebView android:id="@+id/watch" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:elevation="2dp" android:visibility="invisible" />
+
+    <!-- Solo los comentarios (desde un aviso), sin abrir el vídeo -->
+    <eus.garbi.YtWebView android:id="@+id/comments" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:elevation="16dp" android:visibility="gone" />
+
+    <!-- Carga de los Shorts: negro y ruedecilla -->
+    <FrameLayout android:id="@+id/shortsCover" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:background="#000000" android:elevation="3dp" android:visibility="gone">
+        <eus.garbi.MinimalSpinner android:layout_width="30dp" android:layout_height="30dp" android:layout_gravity="center" />
+    </FrameLayout>
+
+    <ImageButton android:id="@+id/shortsDl" android:layout_width="40dp" android:layout_height="40dp"
+        android:layout_gravity="top|end" android:layout_marginTop="40dp" android:layout_marginEnd="10dp"
+        android:background="@drawable/circle_dark" android:padding="10dp" android:scaleType="fitCenter" android:alpha="0.9"
+        android:src="@drawable/ic_download" android:elevation="5dp" android:visibility="gone" android:contentDescription="Descargar" />
+
+    <ImageButton android:id="@+id/shortsCast" android:layout_width="40dp" android:layout_height="40dp"
+        android:layout_gravity="top|end" android:layout_marginTop="40dp" android:layout_marginEnd="5dp"
+        android:background="@null" android:padding="8dp" android:scaleType="fitCenter" android:alpha="1"
+        android:src="@drawable/ic_cast" android:elevation="5dp" android:visibility="gone" android:contentDescription="Enviar a la tele" />
+
+    <!-- ===================== Reproductor ===================== -->
+    <FrameLayout android:id="@+id/playerBox" android:layout_width="match_parent" android:layout_height="220dp"
+        android:layout_gravity="top|start" android:background="#000000" android:elevation="12dp" android:visibility="gone">
+
+        <eus.garbi.YtWebView android:id="@+id/player" android:layout_width="match_parent" android:layout_height="match_parent" />
+
+        <eus.garbi.SeekRipple android:id="@+id/ripple" android:layout_width="match_parent" android:layout_height="match_parent" />
+
+        <FrameLayout android:id="@+id/loadCover" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:background="#000000" android:visibility="gone">
+            <eus.garbi.MinimalSpinner android:layout_width="30dp" android:layout_height="30dp" android:layout_gravity="center" />
+        </FrameLayout>
+
+        <View android:id="@+id/playerTouch" android:layout_width="match_parent" android:layout_height="match_parent" />
+
+        <eus.garbi.MinimalSpinner android:id="@+id/spinner" android:layout_width="28dp" android:layout_height="28dp"
+            android:layout_gravity="center" android:visibility="gone" />
+
+        <!-- Controles (se muestran al tocar) -->
+        <FrameLayout android:id="@+id/ctrl" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:background="#47000000" android:visibility="gone">
+            <ImageButton android:id="@+id/btnDown" android:layout_width="40dp" android:layout_height="40dp"
+                android:layout_gravity="top|start" android:layout_margin="4dp" android:alpha="0.85" android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:padding="9dp" android:scaleType="fitCenter" android:src="@drawable/ic_minimize" android:contentDescription="Minimizar" />
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|end"
+                android:layout_margin="4dp" android:orientation="horizontal">
+                <ImageButton android:id="@+id/btnAuto" android:layout_width="46dp" android:layout_height="40dp" android:alpha="0.9"
+                    android:background="?android:attr/selectableItemBackgroundBorderless" android:paddingStart="6dp" android:paddingEnd="6dp"
+                    android:paddingTop="11dp" android:paddingBottom="11dp"
+                    android:scaleType="fitCenter" android:src="@drawable/ic_autoplay_on" android:contentDescription="Reproducción automática" />
+                <ImageButton android:id="@+id/btnCast" android:layout_width="40dp" android:layout_height="40dp" android:alpha="0.85"
+                    android:background="?android:attr/selectableItemBackgroundBorderless" android:padding="10dp"
+                    android:scaleType="fitCenter" android:src="@drawable/ic_cast" android:contentDescription="Enviar a la tele" />
+                <ImageButton android:id="@+id/btnDl" android:layout_width="40dp" android:layout_height="40dp" android:alpha="0.85"
+                    android:background="?android:attr/selectableItemBackgroundBorderless" android:padding="10dp"
+                    android:scaleType="fitCenter" android:src="@drawable/ic_download" android:contentDescription="Descargar" />
+                <ImageButton android:id="@+id/btnCc" android:layout_width="40dp" android:layout_height="40dp" android:alpha="0.85"
+                    android:background="?android:attr/selectableItemBackgroundBorderless" android:padding="10dp"
+                    android:scaleType="fitCenter" android:src="@drawable/ic_cc" android:contentDescription="Subtítulos" />
+                <ImageButton android:id="@+id/btnSettings" android:layout_width="40dp" android:layout_height="40dp" android:alpha="0.85"
+                    android:background="?android:attr/selectableItemBackgroundBorderless" android:padding="10dp"
+                    android:scaleType="fitCenter" android:src="@drawable/ic_settings" android:contentDescription="Ajustes" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center"
+                android:gravity="center" android:orientation="horizontal">
+                <ImageButton android:id="@+id/btnBack10" android:layout_width="36dp" android:layout_height="36dp"
+                    android:layout_marginEnd="40dp" android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:padding="8dp" android:rotationY="180" android:scaleType="fitCenter" android:src="@drawable/ic_skip_next"
+                    android:alpha="0.75" android:contentDescription="Vídeo anterior" />
+                <ImageButton android:id="@+id/btnPlay" android:layout_width="56dp" android:layout_height="56dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless" android:padding="12dp" android:scaleType="fitCenter"
+                    android:src="@drawable/ic_pause" android:contentDescription="Reproducir o pausar" />
+                <ImageButton android:id="@+id/btnNext" android:layout_width="36dp" android:layout_height="36dp"
+                    android:layout_marginStart="40dp" android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:padding="8dp" android:alpha="0.75" android:scaleType="fitCenter" android:src="@drawable/ic_skip_next"
+                    android:contentDescription="Siguiente vídeo" />
+            </LinearLayout>
+            <TextView android:id="@+id/liveBtn" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_gravity="bottom|start" android:layout_marginStart="8dp" android:layout_marginBottom="9dp"
+                android:paddingStart="8dp" android:paddingEnd="10dp" android:paddingTop="5dp" android:paddingBottom="5dp"
+                android:drawablePadding="6dp" android:gravity="center_vertical" android:textColor="#FFFFFFFF" android:textSize="12sp"
+                android:fontFamily="sans-serif-medium" android:shadowColor="#80000000" android:shadowRadius="3"
+                android:visibility="gone" android:text="Ir al directo" />
+            <TextView android:id="@+id/timeText" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_gravity="bottom|start" android:layout_marginStart="12dp" android:layout_marginBottom="16dp"
+                android:textColor="#B3FFFFFF" android:textSize="11sp" android:fontFeatureSettings="tnum" android:shadowColor="#80000000"
+                android:shadowRadius="3" android:letterSpacing="0.03" />
+            <ImageButton android:id="@+id/btnFull" android:layout_width="38dp" android:layout_height="38dp"
+                android:layout_gravity="bottom|end" android:layout_marginEnd="4dp" android:layout_marginBottom="8dp" android:alpha="0.85"
+                android:background="?android:attr/selectableItemBackgroundBorderless" android:padding="10dp"
+                android:scaleType="fitCenter" android:src="@drawable/ic_fullscreen" android:contentDescription="Pantalla completa" />
+        </FrameLayout>
+
+        <!-- Velocidad 2x al mantener pulsado -->
+        <TextView android:id="@+id/speedPill" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal" android:layout_marginTop="12dp" android:background="@drawable/pill_dark"
+            android:paddingStart="14dp" android:paddingTop="6dp" android:paddingEnd="14dp" android:paddingBottom="6dp"
+            android:text="2×  ›››" android:textColor="#E6FFFFFF" android:textSize="12sp" android:letterSpacing="0.05" android:visibility="gone" />
+
+        <!-- Vista previa y tiempo al arrastrar la barra -->
+        <LinearLayout android:id="@+id/scrubBox" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="center" android:gravity="center_horizontal" android:orientation="vertical" android:visibility="gone">
+            <ImageView android:id="@+id/scrubThumb" android:layout_width="160dp" android:layout_height="90dp"
+                android:background="#000000" android:scaleType="fitXY" android:visibility="gone" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/scrubTime" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="6dp" android:background="@drawable/pill_dark" android:paddingStart="14dp"
+                android:paddingTop="5dp" android:paddingEnd="14dp" android:paddingBottom="5dp" android:textColor="#FFFFFF"
+                android:textSize="13sp" android:letterSpacing="0.03" />
+        </LinearLayout>
+
+        <!-- Saltar segmento (SponsorBlock) -->
+        <TextView android:id="@+id/skipBtn" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end" android:layout_marginEnd="12dp" android:layout_marginBottom="44dp"
+            android:background="@drawable/skip_btn" android:paddingStart="16dp" android:paddingTop="9dp" android:paddingEnd="16dp"
+            android:paddingBottom="9dp" android:textColor="#FFFFFFFF" android:textSize="14sp" android:letterSpacing="0.02"
+            android:fontFamily="sans-serif-medium" android:elevation="6dp"
+            android:visibility="gone" />
+
+        <!-- Indicador de brillo / volumen -->
+        <LinearLayout android:id="@+id/gestInd" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal" android:layout_marginTop="18dp" android:background="@drawable/pill_dark"
+            android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="12dp" android:paddingTop="7dp"
+            android:paddingEnd="14dp" android:paddingBottom="7dp" android:visibility="gone">
+            <ImageView android:id="@+id/gestIcon" android:layout_width="18dp" android:layout_height="18dp" android:importantForAccessibility="no" />
+            <ProgressBar android:id="@+id/gestBar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="110dp"
+                android:layout_height="3dp" android:layout_marginStart="10dp" android:max="100" android:progressDrawable="@drawable/progress_mini" />
+        </LinearLayout>
+
+        <!-- Siguiente vídeo -->
+        <LinearLayout android:id="@+id/upNext" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:background="#E6000000" android:gravity="center" android:orientation="vertical" android:visibility="gone">
+            <TextView android:id="@+id/upNextText" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="#CCFFFFFF" android:textSize="13sp" />
+            <TextView android:id="@+id/upNextCancel" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="10dp" android:background="@drawable/pill_dark" android:paddingStart="18dp"
+                android:paddingTop="8dp" android:paddingEnd="18dp" android:paddingBottom="8dp" android:text="Cancelar"
+                android:textColor="#99FFFFFF" android:textSize="12sp" />
+        </LinearLayout>
+
+        <eus.garbi.YtSeekBar android:id="@+id/seek" android:layout_width="match_parent" android:layout_height="22dp"
+            android:layout_gravity="bottom" />
+    </FrameLayout>
+
+    <!-- Controles del minirreproductor flotante -->
+    <FrameLayout android:id="@+id/miniOverlay" android:layout_width="200dp" android:layout_height="113dp"
+        android:layout_gravity="top|start" android:elevation="19dp" android:visibility="gone">
+        <View android:id="@+id/miniTouch" android:layout_width="match_parent" android:layout_height="match_parent" />
+        <FrameLayout android:id="@+id/miniCtrl" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:background="#4D000000" android:visibility="gone">
+            <ImageButton android:id="@+id/miniExpand" android:layout_width="32dp" android:layout_height="32dp" android:alpha="0.85"
+                android:layout_gravity="top|start" android:layout_margin="2dp" android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:padding="8dp" android:scaleType="fitCenter" android:src="@drawable/ic_expand" android:contentDescription="Ampliar" />
+            <ImageButton android:id="@+id/miniClose" android:layout_width="32dp" android:layout_height="32dp" android:alpha="0.85"
+                android:layout_gravity="top|end" android:layout_margin="2dp" android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:padding="7dp" android:scaleType="fitCenter" android:src="@drawable/ic_close" android:contentDescription="Cerrar" />
+            <ImageButton android:id="@+id/miniPlay" android:layout_width="40dp" android:layout_height="40dp"
+                android:layout_gravity="center" android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:padding="8dp" android:scaleType="fitCenter" android:src="@drawable/ic_pause" android:contentDescription="Reproducir o pausar" />
+            <ImageButton android:id="@+id/miniAudio" android:layout_width="32dp" android:layout_height="32dp" android:alpha="0.85"
+                android:layout_gravity="bottom|start" android:layout_margin="2dp" android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:padding="8dp" android:scaleType="fitCenter" android:src="@drawable/ic_headphones" android:contentDescription="Solo audio" />
+            <ImageButton android:id="@+id/miniNext" android:layout_width="32dp" android:layout_height="32dp" android:alpha="0.85"
+                android:layout_gravity="bottom|end" android:layout_margin="2dp" android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:padding="8dp" android:scaleType="fitCenter" android:src="@drawable/ic_skip_next" android:contentDescription="Siguiente" />
+        </FrameLayout>
+    </FrameLayout>
+
+    <!-- Modo solo audio -->
+    <LinearLayout android:id="@+id/pill" android:layout_width="wrap_content" android:layout_height="56dp"
+        android:layout_gravity="bottom|end" android:layout_marginStart="16dp" android:layout_marginEnd="10dp"
+        android:layout_marginBottom="74dp" android:background="@drawable/pill_bg" android:elevation="14dp"
+        android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp"
+        android:paddingEnd="6dp" android:visibility="gone">
+        <FrameLayout android:layout_width="40dp" android:layout_height="40dp">
+            <View android:id="@+id/pillDisc" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:background="@drawable/dot" />
+            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center"
+                android:src="@drawable/ic_music" android:importantForAccessibility="no" />
+        </FrameLayout>
+        <TextView android:id="@+id/pillTitle" android:layout_width="150dp" android:layout_height="wrap_content"
+            android:layout_marginStart="10dp" android:layout_marginEnd="4dp" android:ellipsize="marquee"
+            android:marqueeRepeatLimit="marquee_forever" android:singleLine="true" android:textColor="#F1F1F1"
+            android:textSize="13sp" android:focusable="false" />
+        <ImageButton android:id="@+id/pillPlay" android:layout_width="40dp" android:layout_height="40dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless" android:padding="8dp"
+            android:scaleType="fitCenter" android:src="@drawable/ic_pause" android:contentDescription="Reproducir o pausar" />
+        <ImageButton android:id="@+id/pillVideo" android:layout_width="40dp" android:layout_height="40dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless" android:padding="9dp"
+            android:scaleType="fitCenter" android:src="@drawable/ic_videocam" android:contentDescription="Mostrar vídeo" />
+        <ImageButton android:id="@+id/pillClose" android:layout_width="40dp" android:layout_height="40dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless" android:padding="10dp"
+            android:scaleType="fitCenter" android:src="@drawable/ic_close" android:contentDescription="Cerrar" />
+    </LinearLayout>
+
+    <!-- Pantalla completa del reproductor de la página (vídeos no incrustables) -->
+    <FrameLayout android:id="@+id/fullscreen" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:background="#000000" android:elevation="20dp" android:visibility="gone" />
+
+    <!-- Aviso -->
+    <LinearLayout android:id="@+id/snack" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_gravity="bottom" android:layout_marginStart="14dp" android:layout_marginEnd="14dp"
+        android:layout_marginBottom="76dp" android:background="@drawable/snack_bg"
+        android:elevation="70dp" android:gravity="center_vertical" android:minHeight="54dp" android:orientation="horizontal"
+        android:paddingStart="14dp" android:paddingEnd="6dp" android:visibility="gone">
+        <ImageView android:id="@+id/snackIcon" android:layout_width="22dp" android:layout_height="22dp"
+            android:layout_marginEnd="12dp" android:src="@drawable/ic_logo" android:importantForAccessibility="no" />
+        <TextView android:id="@+id/snackText" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:ellipsize="end" android:maxLines="2" android:textColor="@color/text"
+            android:textSize="14sp" />
+        <TextView android:id="@+id/snackBtn" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:background="?android:attr/selectableItemBackground" android:padding="12dp" android:text="ABRIR"
+            android:textColor="#3EA6FF" android:textSize="13sp" android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Hoja de ajustes -->
+    <FrameLayout android:id="@+id/sheetRoot" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:elevation="24dp" android:visibility="gone">
+        <View android:id="@+id/dim" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:background="#99000000" />
+        <LinearLayout android:id="@+id/sheet" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_gravity="bottom" android:background="@drawable/sheet_bg" android:clickable="true"
+            android:orientation="vertical" android:paddingTop="10dp" android:paddingBottom="12dp" />
+    </FrameLayout>
+
+    <!-- Pantalla de bienvenida animada: nuestro logo se monta pieza a pieza -->
+    <FrameLayout android:id="@+id/splash" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:background="#000000" android:clickable="true" android:elevation="30dp">
+        <View android:id="@+id/glow" android:layout_width="420dp" android:layout_height="420dp"
+            android:layout_gravity="center" android:background="@drawable/splash_glow" />
+        <eus.garbi.FlagSplashView android:id="@+id/splashLogo" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:importantForAccessibility="no" />
+        <FrameLayout android:id="@+id/splLine" android:layout_width="72dp" android:layout_height="2dp" android:layout_gravity="center"
+            android:layout_marginTop="118dp" android:background="#1FFFFFFF" android:clipChildren="true">
+            <View android:id="@+id/splLineIn" android:layout_width="26dp" android:layout_height="match_parent" android:background="#E6FF0000" />
+        </FrameLayout>
+    </FrameLayout>
+</FrameLayout>
