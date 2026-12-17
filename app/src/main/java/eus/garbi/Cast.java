@@ -120,14 +120,14 @@ public final class Cast {
 
     public String deviceName() {
         CastSession s = session();
-        try { return s != null && s.getCastDevice() != null ? s.getCastDevice().getFriendlyName() : "la tele"; } catch (Throwable t) { return "la tele"; }
+        try { return s != null && s.getCastDevice() != null ? s.getCastDevice().getFriendlyName() : I18n.t("la tele"); } catch (Throwable t) { return I18n.t("la tele"); }
     }
 
     // ------------------------------------------------------------------ botón
 
     /** Toca el botón de enviar: si ya hay tele conectada se manda/controla, si no se buscan dispositivos. */
     public void open(String vid, String title, String author, double startSec) {
-        if (vid == null || vid.isEmpty()) { host.castSnack("No hay ningún vídeo para enviar"); return; }
+        if (vid == null || vid.isEmpty()) { host.castSnack(I18n.t("No hay ningún vídeo para enviar")); return; }
         pVid = vid; pTitle = title == null ? "" : title; pAuthor = author == null ? "" : author; pStart = Math.max(0, startSec);
         if (connected()) showControl();
         else showPicker();
@@ -144,7 +144,7 @@ public final class Cast {
     private final SessionManagerListener<CastSession> sessions = new SessionManagerListener<CastSession>() {
         @Override public void onSessionStarting(CastSession s) { }
         @Override public void onSessionStarted(CastSession s, String id) { host.castStateChanged(); if (pending) { pending = false; load(); } }
-        @Override public void onSessionStartFailed(CastSession s, int e) { pending = false; host.castSnack("No se ha podido conectar con el dispositivo"); host.castStateChanged(); }
+        @Override public void onSessionStartFailed(CastSession s, int e) { pending = false; host.castSnack(I18n.t("No se ha podido conectar con el dispositivo")); host.castStateChanged(); }
         @Override public void onSessionEnding(CastSession s) { }
         @Override public void onSessionEnded(CastSession s, int e) { host.castStateChanged(); }
         @Override public void onSessionResuming(CastSession s, String id) { }
@@ -261,10 +261,10 @@ public final class Cast {
     };
 
     private void showPicker() {
-        LinearLayout c = card("Enviar a un dispositivo");
+        LinearLayout c = card(I18n.t("Enviar a un dispositivo"));
         float d = d();
         searching = new TextView(act);
-        searching.setText("Buscando dispositivos en tu red Wi‑Fi…");
+        searching.setText(I18n.t("Buscando dispositivos en tu red Wi‑Fi…"));
         searching.setTextColor(0xFFAAAAAA);
         searching.setTextSize(14);
         searching.setPadding((int) (d * 24), (int) (d * 4), (int) (d * 24), (int) (d * 10));
@@ -274,7 +274,7 @@ public final class Cast {
         list.setOrientation(LinearLayout.VERTICAL);
         sv.addView(list);
         c.addView(sv, new LinearLayout.LayoutParams(-1, -2));
-        c.addView(textButton("Cancelar", v -> close()));
+        c.addView(textButton(I18n.t("Cancelar"), v -> close()));
         try {
             if (router != null) router.addCallback(selector, discovery, MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN | MediaRouter.CALLBACK_FLAG_REQUEST_DISCOVERY);
         } catch (Throwable ignored) { }
@@ -285,7 +285,7 @@ public final class Cast {
         fillRoutes();
         ui.postDelayed(() -> {
             if (list != null && list.getChildCount() == 0 && searching != null)
-                searching.setText("No aparece ninguna tele. Comprueba que el móvil y la tele estén en la misma red Wi‑Fi.");
+                searching.setText(I18n.t("No aparece ninguna tele. Comprueba que el móvil y la tele estén en la misma red Wi‑Fi."));
         }, 9000);
     }
 
@@ -302,11 +302,11 @@ public final class Cast {
     private void sendToTv(TvLink.Tv tv) {
         final String vid = pVid; final double at = pStart;
         close();
-        host.castSnack("Enviando a " + tv.name + "…");
+        host.castSnack(I18n.t("Enviando a ") + tv.name + "…");
         TvLink.play(tv, vid, at, (ok, opened) -> {
-            if (!ok) { host.castSnack("No se ha podido enviar a " + tv.name + ". Comprueba que la tele esté encendida"); return; }
-            if (opened) { host.castSentToTv(); host.castSnack("Abierto en YouTxuf TV · " + tv.name); }
-            else host.castSnack("La tele lo ha recibido, pero no puede abrirse sola: abre YouTxuf TV o actívale «Mostrar sobre otras apps»");
+            if (!ok) { host.castSnack(I18n.t("No se ha podido enviar a ") + tv.name + I18n.t(". Comprueba que la tele esté encendida")); return; }
+            if (opened) { host.castSentToTv(); host.castSnack(I18n.t("Abierto en YouTxuf TV · ") + tv.name); }
+            else host.castSnack(I18n.t("La tele lo ha recibido, pero no puede abrirse sola: abre YouTxuf TV o actívale «Mostrar sobre otras apps»"));
         });
     }
 
@@ -316,7 +316,7 @@ public final class Cast {
         Set<String> mineIps = new HashSet<>();
         for (TvLink.Tv tv : tvs) {
             mineIps.add(tv.ip);
-            list.addView(row(R.drawable.ic_tv, tv.name, "Se abre en YouTxuf TV", v -> sendToTv(tv)));
+            list.addView(row(R.drawable.ic_tv, tv.name, I18n.t("Se abre en YouTxuf TV"), v -> sendToTv(tv)));
         }
         List<MediaRouter.RouteInfo> rs = new ArrayList<>();
         if (router != null) for (MediaRouter.RouteInfo r : router.getRoutes())
@@ -325,43 +325,43 @@ public final class Cast {
             String sub = r.getDescription() == null ? "" : r.getDescription().toString();
             list.addView(row(R.drawable.ic_cast, r.getName(), sub, v -> {
                 pending = true;
-                try { router.selectRoute(r); } catch (Throwable t) { pending = false; host.castSnack("No se ha podido conectar"); }
-                host.castSnack("Conectando con " + r.getName() + "…");
+                try { router.selectRoute(r); } catch (Throwable t) { pending = false; host.castSnack(I18n.t("No se ha podido conectar")); }
+                host.castSnack(I18n.t("Conectando con ") + r.getName() + "…");
                 close();
             }));
         }
-        if (searching != null && (!rs.isEmpty() || !tvs.isEmpty())) searching.setText("Elige dónde ver el vídeo");
+        if (searching != null && (!rs.isEmpty() || !tvs.isEmpty())) searching.setText(I18n.t("Elige dónde ver el vídeo"));
     }
 
     // ---- ya conectado
     private void showControl() {
-        LinearLayout c = card("Conectado a " + deviceName());
+        LinearLayout c = card(I18n.t("Conectado a ") + deviceName());
         RemoteMediaClient rc = client();
         float d = d();
         if (rc != null && rc.getMediaInfo() != null && rc.getMediaInfo().getMetadata() != null) {
             TextView now = new TextView(act);
-            now.setText("Ahora: " + rc.getMediaInfo().getMetadata().getString(MediaMetadata.KEY_TITLE));
+            now.setText(I18n.t("Ahora: ") + rc.getMediaInfo().getMetadata().getString(MediaMetadata.KEY_TITLE));
             now.setTextColor(0xFFAAAAAA);
             now.setTextSize(13.5f);
             now.setMaxLines(2);
             now.setPadding((int) (d * 24), 0, (int) (d * 24), (int) (d * 8));
             c.addView(now);
         }
-        c.addView(row(R.drawable.ic_cast_on, "Ver este vídeo en la tele", pTitle, v -> { close(); load(); }));
+        c.addView(row(R.drawable.ic_cast_on, I18n.t("Ver este vídeo en la tele"), pTitle, v -> { close(); load(); }));
         if (rc != null && rc.hasMediaSession()) {
             boolean playing = rc.isPlaying();
-            c.addView(row(playing ? R.drawable.ic_pause : R.drawable.ic_play, playing ? "Pausar en la tele" : "Reanudar en la tele", null, v -> {
+            c.addView(row(playing ? R.drawable.ic_pause : R.drawable.ic_play, playing ? I18n.t("Pausar en la tele") : I18n.t("Reanudar en la tele"), null, v -> {
                 close();
                 try { if (rc.isPlaying()) rc.pause(); else rc.play(); } catch (Throwable ignored) { }
             }));
         }
-        c.addView(row(R.drawable.ic_close, "Dejar de enviar", null, v -> {
+        c.addView(row(R.drawable.ic_close, I18n.t("Dejar de enviar"), null, v -> {
             close();
             String dn = deviceName();
             stop();
-            host.castSnack("Has dejado de enviar a " + dn);
+            host.castSnack(I18n.t("Has dejado de enviar a ") + dn);
         }));
-        c.addView(textButton("Cerrar", v -> close()));
+        c.addView(textButton(I18n.t("Cerrar"), v -> close()));
     }
 
     private RemoteMediaClient client() {
@@ -428,7 +428,7 @@ public final class Cast {
     private void load() {
         final String vid = pVid, title = pTitle, author = pAuthor;
         final double start = pStart;
-        host.castSnack("Preparando el vídeo para " + deviceName() + "…");
+        host.castSnack(I18n.t("Preparando el vídeo para ") + deviceName() + "…");
         new Thread(() -> {
             try {
                 StreamInfo info = Extract.info(vid);
@@ -467,18 +467,18 @@ public final class Cast {
                 final MediaInfo mi = mb.setMetadata(md).build();
                 ui.post(() -> {
                     RemoteMediaClient rc = client();
-                    if (rc == null) { host.castSnack("Se ha perdido la conexión con la tele"); return; }
+                    if (rc == null) { host.castSnack(I18n.t("Se ha perdido la conexión con la tele")); return; }
                     MediaLoadRequestData req = new MediaLoadRequestData.Builder().setMediaInfo(mi).setAutoplay(true)
                             .setCurrentTime(live ? 0 : (long) (start * 1000)).build();
                     rc.load(req).setResultCallback(r -> {
-                        if (r.getStatus().isSuccess()) host.castSnack("Reproduciendo en " + deviceName());
-                        else host.castSnack("La tele no ha podido abrir el vídeo");
+                        if (r.getStatus().isSuccess()) host.castSnack(I18n.t("Reproduciendo en ") + deviceName());
+                        else host.castSnack(I18n.t("La tele no ha podido abrir el vídeo"));
                     });
                     castVid = vid;
                     host.castStarted(vid);
                 });
             } catch (Exception e) {
-                final String m = "wifi".equals(e.getMessage()) ? "Conéctate a la misma red Wi‑Fi que la tele" : "No se ha podido preparar el vídeo para enviarlo";
+                final String m = "wifi".equals(e.getMessage()) ? I18n.t("Conéctate a la misma red Wi‑Fi que la tele") : I18n.t("No se ha podido preparar el vídeo para enviarlo");
                 ui.post(() -> host.castSnack(m));
             }
         }, "cast-load").start();

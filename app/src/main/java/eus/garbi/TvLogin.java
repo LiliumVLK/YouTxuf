@@ -131,12 +131,12 @@ final class TvLogin {
         mode = 0;
         LinearLayout col = new LinearLayout(act);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.addView(bar("Iniciar sesión en la tele", false));
+        col.addView(bar(I18n.t("Iniciar sesión en la tele"), false));
         LinearLayout in = new LinearLayout(act);
         in.setOrientation(LinearLayout.VERTICAL);
         in.setPadding(dp(22), dp(10), dp(22), dp(28));
-        in.addView(text("Pon tu cuenta en la tele sin escribir la contraseña con el mando.", 15, Th.c(0xFFAAAAAA), false));
-        String[] steps = {"En la tele, abre YouTxuf TV (o YouTube) y elige «Iniciar sesión con el teléfono».", "Saldrá un código QR y un código de letras.", "Escanea el QR desde aquí, o escribe el código, y confirma en Google."};
+        in.addView(text(I18n.t("Pon tu cuenta en la tele sin escribir la contraseña con el mando."), 15, Th.c(0xFFAAAAAA), false));
+        String[] steps = {I18n.t("En la tele, abre YouTxuf TV (o YouTube) y elige «Iniciar sesión con el teléfono»."), I18n.t("Saldrá un código QR y un código de letras."), I18n.t("Escanea el QR desde aquí, o escribe el código, y confirma en Google.")};
         for (int i = 0; i < steps.length; i++) {
             LinearLayout r = new LinearLayout(act);
             r.setPadding(0, dp(i == 0 ? 20 : 12), 0, 0);
@@ -150,11 +150,11 @@ final class TvLogin {
             r.addView(t, lp);
             in.addView(r);
         }
-        TextView qr = button("Escanear el QR de la tele", 0xFFFF0033, 0xFFFFFFFF);
+        TextView qr = button(I18n.t("Escanear el QR de la tele"), 0xFFFF0033, 0xFFFFFFFF);
         qr.setOnClickListener(v -> startScan());
         LinearLayout.LayoutParams lq = new LinearLayout.LayoutParams(-1, -2); lq.topMargin = dp(26);
         in.addView(qr, lq);
-        TextView or = text("o escribe el código de la tele", 14, Th.c(0xFFAAAAAA), false);
+        TextView or = text(I18n.t("o escribe el código de la tele"), 14, Th.c(0xFFAAAAAA), false);
         or.setGravity(Gravity.CENTER);
         or.setPadding(0, dp(22), 0, dp(10));
         in.addView(or);
@@ -179,11 +179,11 @@ final class TvLogin {
         err.setPadding(0, dp(8), 0, 0);
         err.setVisibility(View.GONE);
         in.addView(err);
-        TextView go = button("Continuar", Th.c(0xFFF1F1F1), Th.c(0xFF0F0F0F));
+        TextView go = button(I18n.t("Continuar"), Th.c(0xFFF1F1F1), Th.c(0xFF0F0F0F));
         go.setOnClickListener(v -> useTyped());
         LinearLayout.LayoutParams lg = new LinearLayout.LayoutParams(-1, -2); lg.topMargin = dp(12);
         in.addView(go, lg);
-        TextView note = text("Se usa la cuenta con la que tienes iniciada la sesión en YouTxuf. Si no la tienes iniciada, Google te la pedirá.", 13, Th.c(0xFF8A8A8A), false);
+        TextView note = text(I18n.t("Se usa la cuenta con la que tienes iniciada la sesión en YouTxuf. Si no la tienes iniciada, Google te la pedirá."), 13, Th.c(0xFF8A8A8A), false);
         note.setPadding(0, dp(18), 0, 0);
         in.addView(note);
         ScrollView sc = new ScrollView(act);
@@ -196,7 +196,7 @@ final class TvLogin {
 
     private void useTyped() {
         String raw = codeBox.getText().toString().replaceAll("[^A-Za-z0-9]", "").toUpperCase();
-        if (raw.length() < 8 || raw.length() > 12) { fail("El código de la tele tiene 10 letras, por ejemplo ABC-DEF-GHIJ"); return; }
+        if (raw.length() < 8 || raw.length() > 12) { fail(I18n.t("El código de la tele tiene 10 letras, por ejemplo ABC-DEF-GHIJ")); return; }
         String code = raw.length() == 10 ? raw.substring(0, 3) + "-" + raw.substring(3, 6) + "-" + raw.substring(6)
                 : raw.length() == 9 ? raw.substring(0, 3) + "-" + raw.substring(3, 6) + "-" + raw.substring(6)
                 : raw.length() == 12 ? raw.substring(0, 4) + "-" + raw.substring(4, 8) + "-" + raw.substring(8) : raw;
@@ -243,7 +243,7 @@ final class TvLogin {
         mode = 2;
         LinearLayout col = new LinearLayout(act);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.addView(bar("Confirma en Google", false));
+        col.addView(bar(I18n.t("Confirma en Google"), false));
         web = new WebView(act);
         WebSettings ws = web.getSettings();
         ws.setJavaScriptEnabled(true);
@@ -270,8 +270,8 @@ final class TvLogin {
         foot.setOrientation(LinearLayout.VERTICAL);
         foot.setPadding(dp(18), dp(10), dp(18), dp(18));
         foot.setBackgroundColor(Th.c(0xFF0F0F0F));
-        foot.addView(text("Comprueba que el código es el de la tele, pulsa Continuar y elige tu cuenta. La tele entra sola en unos segundos.", 13.5f, Th.c(0xFFAAAAAA), false));
-        TextView done = button("Hecho", Th.c(0xFFF1F1F1), Th.c(0xFF0F0F0F));
+        foot.addView(text(I18n.t("Comprueba que el código es el de la tele, pulsa Continuar y elige tu cuenta. La tele entra sola en unos segundos."), 13.5f, Th.c(0xFFAAAAAA), false));
+        TextView done = button(I18n.t("Hecho"), Th.c(0xFFF1F1F1), Th.c(0xFF0F0F0F));
         done.setOnClickListener(v -> close());
         LinearLayout.LayoutParams ld = new LinearLayout.LayoutParams(-1, -2); ld.topMargin = dp(10);
         foot.addView(done, ld);
@@ -301,7 +301,7 @@ final class TvLogin {
     void onCameraPermission(boolean granted) {
         if (view == null) return;
         if (granted) showScanner();
-        else fail("Sin permiso de cámara no se puede escanear. Escribe el código de la tele.");
+        else fail(I18n.t("Sin permiso de cámara no se puede escanear. Escribe el código de la tele."));
     }
 
     private void showScanner() {
@@ -316,8 +316,8 @@ final class TvLogin {
         frame.setBackground(fg);
         int side = Math.min(act.getResources().getDisplayMetrics().widthPixels, act.getResources().getDisplayMetrics().heightPixels) - dp(90);
         box.addView(frame, new FrameLayout.LayoutParams(side, side, Gravity.CENTER));
-        box.addView(bar("Escanear el QR", true), new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
-        scanMsg = text("Apunta al código QR que sale en la tele", 15.5f, 0xFFFFFFFF, true);
+        box.addView(bar(I18n.t("Escanear el QR"), true), new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
+        scanMsg = text(I18n.t("Apunta al código QR que sale en la tele"), 15.5f, 0xFFFFFFFF, true);
         scanMsg.setGravity(Gravity.CENTER);
         scanMsg.setPadding(dp(24), dp(12), dp(24), dp(12));
         scanMsg.setShadowLayer(dp(4), 0, 0, 0xFF000000);
@@ -369,7 +369,7 @@ final class TvLogin {
         } catch (Exception e) {
             stopCamera();
             show();
-            fail("No se ha podido abrir la cámara. Escribe el código de la tele.");
+            fail(I18n.t("No se ha podido abrir la cámara. Escribe el código de la tele."));
         }
     }
 
@@ -429,7 +429,7 @@ final class TvLogin {
             if (text != null && text.trim().length() <= 16 && m.matches()) a = "https://www.youtube.com/activate?user_code=" + Uri.encode(text.trim().toUpperCase());
         }
         if (a == null) {
-            if (scanMsg != null && System.currentTimeMillis() - lastWrong > 1500) { lastWrong = System.currentTimeMillis(); scanMsg.setText("Ese QR no es el de iniciar sesión de la tele"); }
+            if (scanMsg != null && System.currentTimeMillis() - lastWrong > 1500) { lastWrong = System.currentTimeMillis(); scanMsg.setText(I18n.t("Ese QR no es el de iniciar sesión de la tele")); }
             ui.postDelayed(this::nextFrame, 400);
             return;
         }

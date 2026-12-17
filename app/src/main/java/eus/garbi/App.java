@@ -35,11 +35,19 @@ public class App extends Application {
     private static final CountDownLatch firstLoad = new CountDownLatch(1);
     static final AtomicLong total = new AtomicLong();
     public static SharedPreferences prefs;
+    public static android.content.Context appCtx;
 
     @Override
     public void onCreate() {
         super.onCreate();
+        appCtx = this;
         prefs = getSharedPreferences("garbi", MODE_PRIVATE);
+        // proceso auxiliar del reinicio (RestartActivity): no carga nada más
+        try {
+            String pn = android.os.Build.VERSION.SDK_INT >= 28 ? getProcessName() : "";
+            if (pn != null && pn.endsWith(":restart")) return;
+        } catch (Throwable ignored) { }
+        I18n.load();
         Th.init();
         total.set(prefs.getLong("total", 0));
         if (prefs.getLong("lastUpdate", 0) == 0) prefs.edit().putLong("lastUpdate", System.currentTimeMillis()).apply();

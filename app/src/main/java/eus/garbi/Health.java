@@ -18,19 +18,20 @@ final class Health {
 
     /** Clave, nombre, para qué sirve. En el orden en que se enseñan. */
     static final String[][] CHECKS = {
-            {"ads", "Bloqueo de anuncios", "Quitar los anuncios de los vídeos y los Shorts."},
-            {"player", "Reproductor de vídeo", "El reproductor propio de YouTxuf (el de YouTube incrustado, manejado por la app)."},
-            {"api", "Conexión interna con YouTube", "La usan «Me gusta», «Guardar», el vídeo siguiente, el Mix de música y la fecha de subida."},
-            {"nextVideo", "Vídeo siguiente, listas y Mix", "Saber qué vídeo viene después (de una lista, del Mix o de la reproducción automática)."},
-            {"quality", "Elección de calidad", "Poner la calidad más alta posible y cambiarla."},
-            {"feed", "Inicio", "La lista de vídeos de Inicio."},
-            {"watchHead", "Página del vídeo", "El título, el canal y los botones propios bajo el reproductor."},
-            {"dates", "Fecha de subida", "El «hace 2 días» bajo el título del vídeo."},
-            {"comments", "Diseño de los comentarios", "El diseño propio (corazón al lado, «Responder», respuestas al tocar)."},
-            {"commentMenu", "Corazón y «Responder» en los comentarios", "La app pulsa por ti la opción del menú de YouTube de cada comentario."},
-            {"commentEdit", "Editar tus comentarios", "La opción «Editar» que la app añade al menú de tus comentarios."},
-            {"playlistHead", "Cabecera de las listas", "La cabecera propia de «Ver más tarde», «Vídeos que me gustan» y tus listas."},
-            {"shortsMenu", "Menú de los Shorts", "Las filas «Descargar» y «Calidad» que la app añade al menú de un Short."},
+            {"ads", I18n.t("Bloqueo de anuncios"), I18n.t("Quitar los anuncios de los vídeos y los Shorts.")},
+            {"player", I18n.t("Reproductor de vídeo"), I18n.t("El reproductor propio de YouTxuf (el de YouTube incrustado, manejado por la app).")},
+            {"api", I18n.t("Conexión interna con YouTube"), I18n.t("La usan «Me gusta», «Guardar», el vídeo siguiente, el Mix de música y la fecha de subida.")},
+            {"nextVideo", I18n.t("Vídeo siguiente, listas y Mix"), I18n.t("Saber qué vídeo viene después (de una lista, del Mix o de la reproducción automática).")},
+            {"quality", I18n.t("Elección de calidad"), I18n.t("Poner la calidad más alta posible y cambiarla.")},
+            {"feed", I18n.t("Inicio"), I18n.t("La lista de vídeos de Inicio.")},
+            {"watchHead", I18n.t("Página del vídeo"), I18n.t("El título, el canal y los botones propios bajo el reproductor.")},
+            {"dates", I18n.t("Fecha de subida"), I18n.t("El «hace 2 días» bajo el título del vídeo.")},
+            {"comments", I18n.t("Diseño de los comentarios"), I18n.t("El diseño propio (corazón al lado, «Responder», respuestas al tocar).")},
+            {"commentMenu", I18n.t("Corazón y «Responder» en los comentarios"), I18n.t("La app pulsa por ti la opción del menú de YouTube de cada comentario.")},
+            {"commentEdit", I18n.t("Editar tus comentarios"), I18n.t("La opción «Editar» que la app añade al menú de tus comentarios.")},
+            {"commentGif", I18n.t("GIF en los comentarios"), I18n.t("Los GIF de los comentarios, que la web del móvil no enseña y la app pide aparte.")},
+            {"playlistHead", I18n.t("Cabecera de las listas"), I18n.t("La cabecera propia de «Ver más tarde», «Vídeos que me gustan» y tus listas.")},
+            {"shortsMenu", I18n.t("Menú de los Shorts"), I18n.t("Las filas «Descargar» y «Calidad» que la app añade al menú de un Short.")},
     };
 
     static String name(String key) {
@@ -66,7 +67,7 @@ final class Health {
             if ("version".equals(key)) {
                 String old = st.optString("_version", "");
                 if (!detail.isEmpty() && !detail.equals(old)) {
-                    if (!old.isEmpty()) { log(h, "YouTube ha actualizado su web: versión " + old + " → " + detail); logChanged = true; }
+                    if (!old.isEmpty()) { log(h, I18n.t("YouTube ha actualizado su web: versión ") + old + " → " + detail); logChanged = true; }
                     st.put("_version", detail);
                     st.put("_versionAt", now);
                 }
@@ -81,7 +82,7 @@ final class Health {
                     o.put("since", now);
                     // al historial solo los cambios de verdad (no la primera comprobación si todo va bien)
                     if (had || !ok) {
-                        log(h, (ok ? "Vuelve a funcionar: " : "Ha dejado de funcionar: ") + name(key) + (ok || detail.isEmpty() ? "" : " (" + detail + ")"));
+                        log(h, (ok ? I18n.t("Vuelve a funcionar: ") : I18n.t("Ha dejado de funcionar: ")) + name(key) + (ok || detail.isEmpty() ? "" : " (" + detail + ")"));
                         logChanged = true;
                     }
                 }
@@ -104,12 +105,12 @@ final class Health {
     static String ago(long t) {
         if (t <= 0) return "";
         long s = (System.currentTimeMillis() - t) / 1000;
-        if (s < 60) return "hace un momento";
+        if (s < 60) return I18n.t("hace un momento");
         if (s < 3600) return "hace " + (s / 60) + " min";
         if (s < 86400) return "hace " + (s / 3600) + " h";
         long d = s / 86400;
-        return "hace " + d + (d == 1 ? " día" : " días");
+        return "hace " + d + (d == 1 ? I18n.t(" día") : I18n.t(" días"));
     }
 
-    static String when(long t) { return new SimpleDateFormat("d MMM, HH:mm", new Locale("es", "ES")).format(new Date(t)); }
+    static String when(long t) { return new SimpleDateFormat("d MMM, HH:mm", I18n.locale()).format(new Date(t)); }
 }

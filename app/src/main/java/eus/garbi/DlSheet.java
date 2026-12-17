@@ -65,8 +65,8 @@ final class DlSheet {
         this.a = a;
         pr = a.getSharedPreferences("garbi", 0);
         DownloadService.listener = (j, f, err) -> {
-            if (f != null) a.dlDone("Descargado en YouTxuf/" + f.getParentFile().getName());
-            else if (!"Cancelado".equals(err)) a.dlSnack("No se pudo descargar: " + err);
+            if (f != null) a.dlDone(I18n.t("Descargado en YouTxuf/") + f.getParentFile().getName());
+            else if (!I18n.t("Cancelado").equals(err)) a.dlSnack(I18n.t("No se pudo descargar: ") + err);
         };
         if (hasStorage()) DownloadService.ensureDirs();
     }
@@ -74,7 +74,7 @@ final class DlSheet {
     // ------------------------------------------------------------------ abrir
 
     void open(String vid, String title) {
-        if (vid == null || vid.isEmpty()) { a.dlSnack("No hay ningún vídeo para descargar"); return; }
+        if (vid == null || vid.isEmpty()) { a.dlSnack(I18n.t("No hay ningún vídeo para descargar")); return; }
         id = vid;
         info = null;
         clipOn = false; clipA = 0; clipB = 0;
@@ -86,7 +86,7 @@ final class DlSheet {
         hl.gravity = Gravity.CENTER_HORIZONTAL;
         hl.bottomMargin = dp(8);
         sheet.addView(handle, hl);
-        TextView h = text("Descargar", 17, Th.c(0xFFF1F1F1));
+        TextView h = text(I18n.t("Descargar"), 17, Th.c(0xFFF1F1F1));
         h.setPadding(dp(20), dp(4), dp(20), 0);
         sheet.addView(h);
         TextView t = text(title == null ? "" : title, 12, Th.c(0xFFAAAAAA));
@@ -109,7 +109,7 @@ final class DlSheet {
         sl.gravity = Gravity.CENTER_HORIZONTAL;
         sl.topMargin = dp(24); sl.bottomMargin = dp(28);
         box.addView(sp, sl);
-        TextView wait = text("Buscando todos los formatos…", 12, Th.c(0xFF888888));
+        TextView wait = text(I18n.t("Buscando todos los formatos…"), 12, Th.c(0xFF888888));
         wait.setGravity(Gravity.CENTER);
         box.addView(wait, new LinearLayout.LayoutParams(-1, -2));
         a.dlShowSheet();
@@ -124,11 +124,11 @@ final class DlSheet {
                     box.removeAllViews();
                     if (a.canRecord(want)) {
                         // la única forma que queda: guardar lo que reproduce la página de YouTube
-                        TextView ex = text("YouTxuf no deja bajar este vídeo directamente, pero se puede guardar mientras la app lo reproduce "
-                                + "(deprisa y en silencio, hasta 1080p). Tarda un poco.", 13, Th.c(0xFFDDDDDD));
+                        TextView ex = text(I18n.t("YouTxuf no deja bajar este vídeo directamente, pero se puede guardar mientras la app lo reproduce ")
+                                + I18n.t("(deprisa y en silencio, hasta 1080p). Tarda un poco."), 13, Th.c(0xFFDDDDDD));
                         ex.setPadding(dp(20), dp(16), dp(20), dp(12));
                         box.addView(ex);
-                        TextView go = text("Descargar grabando", 15, Th.c(0xFF0F0F0F));
+                        TextView go = text(I18n.t("Descargar grabando"), 15, Th.c(0xFF0F0F0F));
                         go.setGravity(Gravity.CENTER);
                         GradientDrawable gd = new GradientDrawable();
                         gd.setColor(Th.c(0xFFF1F1F1));
@@ -140,7 +140,7 @@ final class DlSheet {
                         go.setOnClickListener(v -> { a.dlClose(); a.startRecDownload(); });
                         box.addView(go, gl);
                     }
-                    TextView er = text("No se han podido leer los formatos de este vídeo.\n" + (e.getMessage() == null ? "" : e.getMessage()), a.canRecord(want) ? 11 : 13, Th.c(0xFF888888));
+                    TextView er = text(I18n.t("No se han podido leer los formatos de este vídeo.\n") + (e.getMessage() == null ? "" : e.getMessage()), a.canRecord(want) ? 11 : 13, Th.c(0xFF888888));
                     er.setPadding(dp(20), dp(8), dp(20), dp(24));
                     box.addView(er);
                 });
@@ -206,7 +206,7 @@ final class DlSheet {
             String id = trackId(s);
             if (m.containsKey(id)) continue;
             String n = s.getAudioTrackName();
-            if (n == null || n.isEmpty()) n = s.getAudioLocale() != null ? s.getAudioLocale().getDisplayLanguage(new Locale("es")) : "Original";
+            if (n == null || n.isEmpty()) n = s.getAudioLocale() != null ? s.getAudioLocale().getDisplayLanguage(I18n.locale()) : I18n.t("Original");
             if (s.getAudioTrackType() != null && s.getAudioTrackType().name().equals("ORIGINAL")) n += " (original)";
             m.put(id, cap(n));
         }
@@ -264,7 +264,7 @@ final class DlSheet {
         box.removeAllViews();
         boolean live = info.getStreamType() != null && (info.getStreamType().name().equals("LIVE_STREAM") || info.getStreamType().name().equals("AUDIO_LIVE_STREAM"));
         if (live || (info.getVideoOnlyStreams().isEmpty() && info.getAudioStreams().isEmpty())) {
-            TextView t = text("Los directos no se pueden descargar mientras se emiten.", 13, Th.c(0xFFAAAAAA));
+            TextView t = text(I18n.t("Los directos no se pueden descargar mientras se emiten."), 13, Th.c(0xFFAAAAAA));
             t.setPadding(dp(20), dp(16), dp(20), dp(24));
             box.addView(t);
             return;
@@ -278,13 +278,13 @@ final class DlSheet {
             w.setPadding(dp(20), dp(4), dp(20), dp(8));
             box.addView(w);
         }
-        else chips("", new String[][]{{"video", "Vídeo"}, {"audio", "Solo audio"}}, tab, v -> { tab = v; render(); });
+        else chips("", new String[][]{{"video", I18n.t("Vídeo")}, {"audio", I18n.t("Solo audio")}}, tab, v -> { tab = v; render(); });
         long total;
         if (tab.equals("video")) total = renderVideo(); else total = renderAudio();
         renderClip();
 
         // botón descargar
-        TextView go = text("Descargar" + (total > 0 ? "  ·  " + size(total) : ""), 15, Th.c(0xFF0F0F0F));
+        TextView go = text(I18n.t("Descargar") + (total > 0 ? "  ·  " + size(total) : ""), 15, Th.c(0xFF0F0F0F));
         go.setGravity(Gravity.CENTER);
         GradientDrawable gd = new GradientDrawable();
         gd.setColor(Th.c(0xFFF1F1F1));
@@ -295,7 +295,7 @@ final class DlSheet {
         gl.setMargins(dp(20), dp(18), dp(20), dp(6));
         box.addView(go, gl);
         go.setOnClickListener(v -> start());
-        TextView where = text("Se guarda en YouTxuf/" + (tab.equals("video") ? "videos" : "música"), 11, Th.c(0xFF777777));
+        TextView where = text(I18n.t("Se guarda en YouTxuf/") + (tab.equals("video") ? "videos" : "música"), 11, Th.c(0xFF777777));
         where.setGravity(Gravity.CENTER);
         where.setPadding(0, dp(2), 0, dp(14));
         box.addView(where, new LinearLayout.LayoutParams(-1, -2));
@@ -303,10 +303,10 @@ final class DlSheet {
     }
 
     private long renderVideo() {
-        chips("Formato", new String[][]{{"mp4", "MP4"}, {"webm", "WEBM"}}, cont, v -> { cont = v; vKey = null; aKey = null; render(); });
+        chips(I18n.t("Formato"), new String[][]{{"mp4", "MP4"}, {"webm", "WEBM"}}, cont, v -> { cont = v; vKey = null; aKey = null; render(); });
         List<VideoStream> vs = videos();
         if (vs.isEmpty()) {
-            TextView t = text("No hay calidades en " + cont.toUpperCase() + " para este vídeo. Prueba con el otro formato.", 12, Th.c(0xFFAAAAAA));
+            TextView t = text(I18n.t("No hay calidades en ") + cont.toUpperCase() + I18n.t(" para este vídeo. Prueba con el otro formato."), 12, Th.c(0xFFAAAAAA));
             t.setPadding(dp(20), dp(8), dp(20), dp(8));
             box.addView(t);
             return 0;
@@ -319,7 +319,7 @@ final class DlSheet {
             if (sel == null) sel = vs.get(vs.size() - 1);
             vKey = key(sel);
         }
-        label("Calidad");
+        label(I18n.t("Calidad"));
         for (VideoStream v : vs) {
             String k = key(v);
             String name = v.getHeight() + "p" + (v.getFps() > 0 ? "  ·  " + v.getFps() + " fps" : "");
@@ -336,24 +336,24 @@ final class DlSheet {
             String[][] o = new String[ls.size()][];
             int i = 0;
             for (Map.Entry<String, String> e : ls.entrySet()) o[i++] = new String[]{e.getKey(), e.getValue()};
-            chips("Idioma del audio", o, lang, v -> { lang = v; aKey = null; render(); });
+            chips(I18n.t("Idioma del audio"), o, lang, v -> { lang = v; aKey = null; render(); });
             as = audiosFor(cont.equals("mp4") ? MediaFormat.M4A : MediaFormat.WEBMA_OPUS);
         }
         String[][] ao = new String[as.size() + 1][];
         for (int i = 0; i < as.size(); i++) ao[i] = new String[]{key(as.get(i)), codec(as.get(i).getCodec()) + " " + kb(as.get(i)) + " kbps"};
-        ao[as.size()] = new String[]{"none", audios().isEmpty() ? "Incluido en el vídeo" : "Sin audio"};
+        ao[as.size()] = new String[]{"none", audios().isEmpty() ? I18n.t("Incluido en el vídeo") : I18n.t("Sin audio")};
         if (aKey == null) aKey = as.isEmpty() ? "none" : key(as.get(0));
-        chips("Audio", ao, aKey, v -> { aKey = v; render(); });
+        chips(I18n.t("Audio"), ao, aKey, v -> { aKey = v; render(); });
         // subtítulos
         List<SubtitlesStream> ss = subs();
         if (!ss.isEmpty()) {
             String[][] so = new String[ss.size() + 1][];
-            so[0] = new String[]{"", "Sin subtítulos"};
+            so[0] = new String[]{"", I18n.t("Sin subtítulos")};
             for (int i = 0; i < ss.size(); i++) {
                 SubtitlesStream s = ss.get(i);
                 so[i + 1] = new String[]{subKey(s), cap(s.getDisplayLanguageName()) + (s.isAutoGenerated() ? " (auto)" : "")};
             }
-            chips("Subtítulos (archivo .srt aparte)", so, sub, v -> { sub = v; render(); });
+            chips(I18n.t("Subtítulos (archivo .srt aparte)"), so, sub, v -> { sub = v; render(); });
         }
         long t = len(sel);
         AudioStream aSel = selAudio(as);
@@ -388,13 +388,13 @@ final class DlSheet {
         boolean ok = false;
         for (String[] x : fo) if (x[0].equals(fmt)) ok = true;
         if (!ok) fmt = "mp3";
-        chips("Formato", fo.toArray(new String[0][]), fmt, v -> { fmt = v; srcKey = null; render(); });
+        chips(I18n.t("Formato"), fo.toArray(new String[0][]), fmt, v -> { fmt = v; srcKey = null; render(); });
         Map<String, String> ls = langs();
         if (ls.size() > 1) {
             String[][] o = new String[ls.size()][];
             int i = 0;
             for (Map.Entry<String, String> e : ls.entrySet()) o[i++] = new String[]{e.getKey(), e.getValue()};
-            chips("Idioma del audio", o, lang, v -> { lang = v; srcKey = null; render(); });
+            chips(I18n.t("Idioma del audio"), o, lang, v -> { lang = v; srcKey = null; render(); });
             opus = audiosFor(MediaFormat.WEBMA_OPUS); aac = audiosFor(MediaFormat.M4A);
         }
         // fuente
@@ -409,53 +409,53 @@ final class DlSheet {
         String[][] so = new String[src.size()][];
         for (int i = 0; i < src.size(); i++) so[i] = new String[]{key(src.get(i)), codec(src.get(i).getCodec()) + " " + kb(src.get(i)) + " kbps"};
         boolean copy = fmt.equals("opus") || fmt.equals("aac");
-        chips(copy ? "Calidad (sin recomprimir)" : "Audio de origen", so, srcKey, v -> { srcKey = v; render(); });
+        chips(copy ? I18n.t("Calidad (sin recomprimir)") : I18n.t("Audio de origen"), so, srcKey, v -> { srcKey = v; render(); });
         double d = info.getDuration();
         int srcRate = s0.getFormat() == MediaFormat.M4A ? 44100 : 48000;
         if (copy) return len(s0);
 
         switch (fmt) {
             case "mp3": {
-                chips("Modo", new String[][]{{"cbr", "Tasa fija (CBR)"}, {"vbr", "Variable (VBR)"}}, vbr ? "vbr" : "cbr", v -> { vbr = v.equals("vbr"); render(); });
+                chips(I18n.t("Modo"), new String[][]{{"cbr", I18n.t("Tasa fija (CBR)")}, {"vbr", I18n.t("Variable (VBR)")}}, vbr ? "vbr" : "cbr", v -> { vbr = v.equals("vbr"); render(); });
                 if (!vbr) {
                     int[] ks = {320, 256, 224, 192, 160, 128, 112, 96, 80, 64, 48, 32};
-                    chips("Tasa de bits", ints(ks, " kbps"), String.valueOf(kbpsMp3), v -> { kbpsMp3 = Integer.parseInt(v); render(); });
+                    chips(I18n.t("Tasa de bits"), ints(ks, " kbps"), String.valueOf(kbpsMp3), v -> { kbpsMp3 = Integer.parseInt(v); render(); });
                 } else {
                     String[][] q = new String[10][];
                     int[] approx = {245, 225, 190, 175, 165, 130, 115, 100, 85, 65};
                     for (int i = 0; i < 10; i++) q[i] = new String[]{String.valueOf(i), "V" + i + " (~" + approx[i] + ")"};
-                    chips("Calidad VBR", q, String.valueOf(vbrQ), v -> { vbrQ = Integer.parseInt(v); render(); });
+                    chips(I18n.t("Calidad VBR"), q, String.valueOf(vbrQ), v -> { vbrQ = Integer.parseInt(v); render(); });
                 }
-                chips("Frecuencia", rates(new int[]{48000, 44100, 32000, 24000, 22050, 16000}), String.valueOf(rate), v -> { rate = Integer.parseInt(v); render(); });
-                chips("Canales", new String[][]{{"0", "Estéreo conjunto"}, {"s", "Estéreo"}, {"1", "Mono"}},
+                chips(I18n.t("Frecuencia"), rates(new int[]{48000, 44100, 32000, 24000, 22050, 16000}), String.valueOf(rate), v -> { rate = Integer.parseInt(v); render(); });
+                chips(I18n.t("Canales"), new String[][]{{"0", I18n.t("Estéreo conjunto")}, {"s", I18n.t("Estéreo")}, {"1", I18n.t("Mono")}},
                         ch == 1 ? "1" : stereoMode == 1 ? "s" : "0", v -> { if (v.equals("1")) ch = 1; else { ch = 0; stereoMode = v.equals("s") ? 1 : 0; } render(); });
-                chips("Portada y etiquetas", new String[][]{{"1", "Sí"}, {"0", "No"}}, tags ? "1" : "0", v -> { tags = v.equals("1"); render(); });
+                chips(I18n.t("Portada y etiquetas"), new String[][]{{"1", I18n.t("Sí")}, {"0", I18n.t("No")}}, tags ? "1" : "0", v -> { tags = v.equals("1"); render(); });
                 int k = vbr ? new int[]{245, 225, 190, 175, 165, 130, 115, 100, 85, 65}[vbrQ] : kbpsMp3;
                 return (long) (k * 1000 / 8.0 * d);
             }
             case "m4a": {
                 int[] ks = {320, 256, 192, 160, 128, 96, 64, 48};
-                chips("Tasa de bits (AAC)", ints(ks, " kbps"), String.valueOf(kbpsAac), v -> { kbpsAac = Integer.parseInt(v); render(); });
-                chips("Frecuencia", rates(new int[]{48000, 44100, 32000, 24000, 22050}), String.valueOf(rate), v -> { rate = Integer.parseInt(v); render(); });
-                chips("Canales", new String[][]{{"0", "Estéreo"}, {"1", "Mono"}}, ch == 1 ? "1" : "0", v -> { ch = Integer.parseInt(v); render(); });
+                chips(I18n.t("Tasa de bits (AAC)"), ints(ks, " kbps"), String.valueOf(kbpsAac), v -> { kbpsAac = Integer.parseInt(v); render(); });
+                chips(I18n.t("Frecuencia"), rates(new int[]{48000, 44100, 32000, 24000, 22050}), String.valueOf(rate), v -> { rate = Integer.parseInt(v); render(); });
+                chips(I18n.t("Canales"), new String[][]{{"0", I18n.t("Estéreo")}, {"1", I18n.t("Mono")}}, ch == 1 ? "1" : "0", v -> { ch = Integer.parseInt(v); render(); });
                 return (long) (kbpsAac * 1000 / 8.0 * d);
             }
             case "wav": {
-                chips("Profundidad", new String[][]{{"16", "16 bits"}, {"24", "24 bits"}, {"32", "32 bits flotante"}}, String.valueOf(bits), v -> { bits = Integer.parseInt(v); render(); });
-                chips("Frecuencia", rates(new int[]{192000, 96000, 88200, 48000, 44100, 32000, 22050}), String.valueOf(rate), v -> { rate = Integer.parseInt(v); render(); });
-                chips("Canales", new String[][]{{"0", "Estéreo"}, {"1", "Mono"}}, ch == 1 ? "1" : "0", v -> { ch = Integer.parseInt(v); render(); });
+                chips(I18n.t("Profundidad"), new String[][]{{"16", I18n.t("16 bits")}, {"24", I18n.t("24 bits")}, {"32", I18n.t("32 bits flotante")}}, String.valueOf(bits), v -> { bits = Integer.parseInt(v); render(); });
+                chips(I18n.t("Frecuencia"), rates(new int[]{192000, 96000, 88200, 48000, 44100, 32000, 22050}), String.valueOf(rate), v -> { rate = Integer.parseInt(v); render(); });
+                chips(I18n.t("Canales"), new String[][]{{"0", I18n.t("Estéreo")}, {"1", I18n.t("Mono")}}, ch == 1 ? "1" : "0", v -> { ch = Integer.parseInt(v); render(); });
                 int r = rate > 0 ? rate : srcRate, c = ch == 1 ? 1 : 2;
                 return (long) (r * c * (bits / 8.0) * d);
             }
             default: { // flac
-                String[][] bo = Build.VERSION.SDK_INT >= 31 ? new String[][]{{"16", "16 bits"}, {"24", "24 bits"}} : new String[][]{{"16", "16 bits"}};
+                String[][] bo = Build.VERSION.SDK_INT >= 31 ? new String[][]{{"16", I18n.t("16 bits")}, {"24", I18n.t("24 bits")}} : new String[][]{{"16", I18n.t("16 bits")}};
                 if (bits != 16 && bits != 24 || (bits == 24 && Build.VERSION.SDK_INT < 31)) bits = 16;
-                chips("Profundidad", bo, String.valueOf(bits), v -> { bits = Integer.parseInt(v); render(); });
+                chips(I18n.t("Profundidad"), bo, String.valueOf(bits), v -> { bits = Integer.parseInt(v); render(); });
                 String[][] lv = new String[9][];
-                for (int i = 0; i <= 8; i++) lv[i] = new String[]{String.valueOf(i), i == 0 ? "0 (rápida)" : i == 8 ? "8 (máxima)" : String.valueOf(i)};
-                chips("Compresión", lv, String.valueOf(flacLevel), v -> { flacLevel = Integer.parseInt(v); render(); });
-                chips("Frecuencia", rates(new int[]{192000, 96000, 88200, 48000, 44100, 32000}), String.valueOf(rate), v -> { rate = Integer.parseInt(v); render(); });
-                chips("Canales", new String[][]{{"0", "Estéreo"}, {"1", "Mono"}}, ch == 1 ? "1" : "0", v -> { ch = Integer.parseInt(v); render(); });
+                for (int i = 0; i <= 8; i++) lv[i] = new String[]{String.valueOf(i), i == 0 ? I18n.t("0 (rápida)") : i == 8 ? I18n.t("8 (máxima)") : String.valueOf(i)};
+                chips(I18n.t("Compresión"), lv, String.valueOf(flacLevel), v -> { flacLevel = Integer.parseInt(v); render(); });
+                chips(I18n.t("Frecuencia"), rates(new int[]{192000, 96000, 88200, 48000, 44100, 32000}), String.valueOf(rate), v -> { rate = Integer.parseInt(v); render(); });
+                chips(I18n.t("Canales"), new String[][]{{"0", I18n.t("Estéreo")}, {"1", I18n.t("Mono")}}, ch == 1 ? "1" : "0", v -> { ch = Integer.parseInt(v); render(); });
                 int r = rate > 0 ? rate : srcRate, c = ch == 1 ? 1 : 2;
                 return (long) (r * c * (bits / 8.0) * d * 0.6);
             }
@@ -470,7 +470,7 @@ final class DlSheet {
 
     private static String[][] rates(int[] v) {
         String[][] o = new String[v.length + 1][];
-        o[0] = new String[]{"0", "Original"};
+        o[0] = new String[]{"0", I18n.t("Original")};
         for (int i = 0; i < v.length; i++) {
             String s = v[i] % 1000 == 0 ? (v[i] / 1000) + " kHz" : String.valueOf(v[i] / 1000.0).replace('.', ',') + " kHz";
             o[i + 1] = new String[]{String.valueOf(v[i]), s};
@@ -530,7 +530,7 @@ final class DlSheet {
         DownloadService.ensureDirs();
         DownloadService.enqueue(a, j);
         a.dlClose();
-        a.dlSnack("Descargando " + j.label + "…");
+        a.dlSnack(I18n.t("Descargando ") + j.label + "…");
     }
 
     boolean hasStorage() {
@@ -540,7 +540,7 @@ final class DlSheet {
 
     private void askStorage() {
         if (Build.VERSION.SDK_INT >= 30) {
-            a.dlSnack("Permite «Acceso a todos los archivos» para guardar en YouTxuf");
+            a.dlSnack(I18n.t("Permite «Acceso a todos los archivos» para guardar en YouTxuf"));
             ui.postDelayed(() -> {
                 try {
                     a.startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + a.getPackageName())));
@@ -569,7 +569,7 @@ final class DlSheet {
     private void renderClip() {
         final double dur = info.getDuration();
         if (dur < 3) return;
-        chips("Qué guardar", new String[][]{{"all", "Entero"}, {"clip", "Solo un trozo"}}, clipOn ? "clip" : "all", v -> {
+        chips(I18n.t("Qué guardar"), new String[][]{{"all", I18n.t("Entero")}, {"clip", I18n.t("Solo un trozo")}}, clipOn ? "clip" : "all", v -> {
             clipOn = v.equals("clip");
             if (clipOn && clipB <= clipA) {
                 double now = a.dlCurPos(id);          // por defecto, medio minuto desde donde estás viendo
@@ -581,7 +581,7 @@ final class DlSheet {
         if (!clipOn) return;
         final TextView lbl = text("", 14, Th.c(0xFFF1F1F1));
         lbl.setPadding(dp(20), dp(12), dp(20), dp(2));
-        final Runnable upd = () -> lbl.setText("De " + MainActivity.fmtTime(clipA) + " a " + MainActivity.fmtTime(clipB) + "  ·  dura " + MainActivity.fmtTime(clipB - clipA));
+        final Runnable upd = () -> lbl.setText(I18n.t("De ") + MainActivity.fmtTime(clipA) + " a " + MainActivity.fmtTime(clipB) + I18n.t("  ·  dura ") + MainActivity.fmtTime(clipB - clipA));
         upd.run();
         box.addView(lbl);
         final RangeBar rb = new RangeBar(dur, upd);
@@ -593,8 +593,8 @@ final class DlSheet {
             LinearLayout r = new LinearLayout(a);
             r.setGravity(Gravity.CENTER_VERTICAL);
             r.setPadding(dp(20), dp(4), dp(16), dp(4));
-            r.addView(text(st ? "Inicio" : "Final", 13, Th.c(0xFF9A9A9A)), new LinearLayout.LayoutParams(0, -2, 1));
-            String[] bt = now >= 0 ? new String[]{"−5 s", "−1 s", "+1 s", "+5 s", "Aquí"} : new String[]{"−5 s", "−1 s", "+1 s", "+5 s"};
+            r.addView(text(st ? I18n.t("Inicio") : I18n.t("Final"), 13, Th.c(0xFF9A9A9A)), new LinearLayout.LayoutParams(0, -2, 1));
+            String[] bt = now >= 0 ? new String[]{"−5 s", "−1 s", "+1 s", "+5 s", I18n.t("Aquí")} : new String[]{"−5 s", "−1 s", "+1 s", "+5 s"};
             final double[] dv = {-5, -1, 1, 5};
             for (int i = 0; i < bt.length; i++) {
                 final int ii = i;
@@ -616,8 +616,8 @@ final class DlSheet {
             box.addView(r, new LinearLayout.LayoutParams(-1, -2));
         }
         TextView note = text(tab.equals("video")
-                ? "Se descarga entero y se guarda solo el trozo, sin perder calidad. La imagen puede empezar unos segundos antes del inicio que marques."
-                : "Se descarga entero y se guarda solo el trozo.", 11, Th.c(0xFF888888));
+                ? I18n.t("Se descarga entero y se guarda solo el trozo, sin perder calidad. La imagen puede empezar unos segundos antes del inicio que marques.")
+                : I18n.t("Se descarga entero y se guarda solo el trozo."), 11, Th.c(0xFF888888));
         note.setPadding(dp(20), dp(8), dp(20), 0);
         box.addView(note);
     }

@@ -276,23 +276,23 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
     boolean canRecord(String id) { return (watchEng || deskEng) && mode != Mode.NONE && id != null && id.equals(curId) && rec == null; }
 
     void startRecDownload() {
-        if (!canRecord(curId)) { snack("Abre el vídeo y deja que empiece a verse para poder grabarlo", null, null, false); return; }
+        if (!canRecord(curId)) { snack(I18n.t("Abre el vídeo y deja que empiece a verse para poder grabarlo"), null, null, false); return; }
         final String vid = curId;
         final double dur = pD;
         rec = new eus.garbi.dl.Recorder(this, title, new eus.garbi.dl.Recorder.Listener() {
-            @Override public void onProgress(int pct) { ui.post(() -> { if (recBadge != null) recBadge.setText("Descargando grabando… " + pct + "%  ·  toca para cancelar"); }); }
+            @Override public void onProgress(int pct) { ui.post(() -> { if (recBadge != null) recBadge.setText(I18n.t("Descargando grabando… ") + pct + I18n.t("%  ·  toca para cancelar")); }); }
             @Override public void onDone(java.io.File out, String error) {
                 ui.post(() -> {
                     rec = null;
                     if (recBadge != null) { ((ViewGroup) recBadge.getParent()).removeView(recBadge); recBadge = null; }
-                    if (out != null) dlDone("Descargado: " + out.getName());
-                    else if (!"Cancelado".equals(error)) snack("No se pudo grabar: " + error, null, null, false);
+                    if (out != null) dlDone(I18n.t("Descargado: ") + out.getName());
+                    else if (!I18n.t("Cancelado").equals(error)) snack(I18n.t("No se pudo grabar: ") + error, null, null, false);
                     if (out != null && vid.equals(curId)) player.evaluateJavascript("(function(){var p=document.getElementById('movie_player');try{p.seekTo(0,true);p.pauseVideo();}catch(e){}})()", null);
                 });
             }
         });
         recBadge = new TextView(this);
-        recBadge.setText("Descargando grabando… 0%  ·  toca para cancelar");
+        recBadge.setText(I18n.t("Descargando grabando… 0%  ·  toca para cancelar"));
         recBadge.setTextColor(0xFFFFFFFF);
         recBadge.setTextSize(12);
         recBadge.setPadding((int) dp(12), (int) dp(6), (int) dp(12), (int) dp(6));
@@ -304,7 +304,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         bl.topMargin = (int) dp(8);
         ((ViewGroup) playerBox).addView(recBadge, bl);
-        snack("Se reproduce deprisa y en silencio hasta el final para guardarlo", null, null, false);
+        snack(I18n.t("Se reproduce deprisa y en silencio hasta el final para guardarlo"), null, null, false);
         player.evaluateJavascript("window.__garbiRec?__garbiRec.start(" + JSONObject.quote(vid) + "):''", v -> {
             if (v == null || v.equals("null") || v.equals("\"\"")) { /* sin grabador en la página */ }
         });
@@ -321,8 +321,8 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, App.prefs.getString("voiceLang", "es-ES"))
-                .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Escuchando…");
-        try { startActivityForResult(i, rc); } catch (Exception e) { snack("Este móvil no tiene búsqueda por voz", null, null, false); }
+                .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, I18n.t("Escuchando…"));
+        try { startActivityForResult(i, rc); } catch (Exception e) { snack(I18n.t("Este móvil no tiene búsqueda por voz"), null, null, false); }
     }
     private LoginScreen login;
     DebugPanel dbg;
@@ -465,6 +465,32 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         } catch (Exception ignored) { }
     }
 
+    /** Idioma de YouTube (cookie PREF, hl=…): el mismo que el de la app. */
+    void setYtLang(String hl) {
+        try {
+            java.util.LinkedHashMap<String, String> m = new java.util.LinkedHashMap<>();
+            for (String kv : prefCookie().split("&")) { int i = kv.indexOf('='); if (i > 0) m.put(kv.substring(0, i), kv.substring(i + 1)); }
+            if (hl.equals(m.get("hl"))) return;
+            m.put("hl", hl);
+            StringBuilder sb = new StringBuilder();
+            for (java.util.Map.Entry<String, String> e : m.entrySet()) { if (sb.length() > 0) sb.append('&'); sb.append(e.getKey()).append('=').append(e.getValue()); }
+            String v = "PREF=" + sb + "; Domain=.youtube.com; Path=/; Max-Age=63072000; Secure";
+            CookieManager cm = CookieManager.getInstance();
+            cm.setCookie("https://www.youtube.com", v);
+            cm.setCookie("https://m.youtube.com", v);
+            cm.flush();
+        } catch (Exception ignored) { }
+    }
+
+    /** Cambia el idioma de la app (y de YouTube) y reinicia para que todo se pinte en él. */
+    void setAppLang(String code) {
+        if (code == null || code.equals(I18n.lang())) return;
+        App.prefs.edit().putString("appLang", code).commit();
+        setYtLang("zh".equals(code) ? "zh-CN" : code);
+        appSnack(I18n.t("La app se reiniciará para aplicar el idioma"));
+        ui.postDelayed(this::restartApp, 900);
+    }
+
     void setRestricted(boolean on) {
         java.util.LinkedHashMap<String, String> m = new java.util.LinkedHashMap<>();
         for (String kv : prefCookie().split("&")) {
@@ -481,7 +507,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         cm.flush();
         App.prefs.edit().putBoolean("restricted", on).apply();
         web.reload();
-        appSnack(on ? "Modo Restringido activado" : "Modo Restringido desactivado");
+        appSnack(on ? I18n.t("Modo Restringido activado") : I18n.t("Modo Restringido desactivado"));
     }
 
     // ------------------------------------------------------------------ red: datos móviles o Wi-Fi
@@ -547,13 +573,13 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
                 int lim = App.prefs.getInt("shortsLimit", 0);
                 if (lim > 0 && sh >= lim * 60000L) {
                     closeShorts();
-                    timeReminder("Has llegado a tu límite diario del feed de Shorts", "Hoy ya has visto Shorts durante " + lim + " minutos. Puedes cambiar el límite en Configuración › Gestión del tiempo.");
+                    timeReminder(I18n.t("Has llegado a tu límite diario del feed de Shorts"), I18n.t("Hoy ya has visto Shorts durante ") + lim + I18n.t(" minutos. Puedes cambiar el límite en Configuración › Gestión del tiempo."));
                 }
             }
             int br = App.prefs.getInt("breakMin", 0);
             if (br > 0 && use >= br * 60000L) {
                 App.prefs.edit().putLong("useMs", 0).apply();
-                timeReminder("Es hora de tomarse un descanso", "Llevas " + br + " minutos seguidos. Puedes cambiar este recordatorio en Configuración › Gestión del tiempo.");
+                timeReminder(I18n.t("Es hora de tomarse un descanso"), I18n.t("Llevas ") + br + I18n.t(" minutos seguidos. Puedes cambiar este recordatorio en Configuración › Gestión del tiempo."));
             }
             String bed = App.prefs.getString("bedtime", "");
             if (!bed.isEmpty() && !day.equals(App.prefs.getString("bedShown", ""))) {
@@ -563,7 +589,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
                 int diff = ((nowMin - bedMin) + 1440) % 1440;
                 if (diff < 180) {
                     App.prefs.edit().putString("bedShown", day).apply();
-                    timeReminder("Es hora de dormir", "Son las " + String.format(java.util.Locale.ROOT, "%02d:%02d", nowMin / 60, nowMin % 60) + ". Mañana lo verás con más ganas.");
+                    timeReminder(I18n.t("Es hora de dormir"), I18n.t("Son las ") + String.format(java.util.Locale.ROOT, "%02d:%02d", nowMin / 60, nowMin % 60) + I18n.t(". Mañana lo verás con más ganas."));
                 }
             }
             ui.postDelayed(this, 30000);
@@ -575,8 +601,8 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         try { ctlTarget().evaluateJavascript("window.__garbiCtl&&__garbiCtl.pause()", null); } catch (Exception ignored) { }
         new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(title).setMessage(msg)
-                .setNegativeButton("Configuración", (d, w) -> { openAppSettings(); })
-                .setPositiveButton("Descartar", null)
+                .setNegativeButton(I18n.t("Configuración"), (d, w) -> { openAppSettings(); })
+                .setPositiveButton(I18n.t("Descartar"), null)
                 .show();
     }
     private boolean npShown;
@@ -697,6 +723,62 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
     void setAutoplay(boolean on) { autoplayNext = on; App.prefs.edit().putBoolean("autoplay", on).apply(); }
     boolean autoplayOn() { return autoplayNext; }
     void appSnack(String m) { snack(m, null, null, false); }
+
+    /* PRUEBA TEMPORAL (textos de YouTube en cada idioma): botón flotante. Cada toque añade a un registro lo que se ve
+       (rótulos de botones, menús y huecos de texto) y copia el registro entero. Mantener pulsado: vaciarlo. */
+    private android.widget.TextView langBtn;
+    private final StringBuilder langLog = new StringBuilder();
+    private final java.util.HashSet<String> langSeen = new java.util.HashSet<>();
+    private int langShots;
+    void langProbeButton() {
+        if (langBtn != null) { langBtn.bringToFront(); return; }
+        langBtn = new android.widget.TextView(this);
+        langBtn.setText("PRUEBA 0");
+        langBtn.setTextColor(0xFFFFFFFF); langBtn.setTextSize(12); langBtn.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        int pd = (int) (9 * getResources().getDisplayMetrics().density);
+        langBtn.setPadding(pd, pd, pd, pd);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xE61565C0); bg.setCornerRadius(pd * 2);
+        langBtn.setBackground(bg); langBtn.setElevation(300f);
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(-2, -2, android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
+        lp.leftMargin = pd / 2;
+        addContentView(langBtn, lp);
+        langBtn.setOnClickListener(v -> langProbe());
+        langBtn.setOnLongClickListener(v -> { langLog.setLength(0); langSeen.clear(); langShots = 0; langBtn.setText("PRUEBA 0"); appSnack("Registro vaciado"); return true; });
+    }
+    void langProbe() {
+        String js;
+        try (java.io.InputStream in = getAssets().open("lang_probe.js")) {
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); byte[] b = new byte[8192]; int n;
+            while ((n = in.read(b)) > 0) bo.write(b, 0, n);
+            js = bo.toString("UTF-8");
+        } catch (Exception e) { appSnack("No se ha podido leer la prueba"); return; }
+        final Object[][] vs = {{"VÍDEO/SHORT", watch}, {"COMENTARIOS", comments}, {"NAVEGACIÓN", web}};
+        final int shot = ++langShots;
+        if (langLog.length() == 0) langLog.append("PRUEBA DE IDIOMA · app ").append(I18n.lang()).append(" · YouTube ").append(I18n.hl()).append("\n");
+        final int[] left = {vs.length};
+        for (Object[] o : vs) {
+            final String name = (String) o[0]; final YtWebView w = (YtWebView) o[1];
+            Runnable done = () -> { if (--left[0] == 0) {
+                if (langLog.length() > 180000) langLog.setLength(180000);
+                try { ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("Prueba de idioma", langLog.toString())); } catch (Exception ignored) { }
+                langBtn.setText("PRUEBA " + shot);
+                appSnack("Captura " + shot + " añadida y copiada");
+            } };
+            if (w == null || !w.isShown()) { done.run(); continue; }
+            try {
+                w.evaluateJavascript(js, v -> {
+                    String r = v;
+                    try { r = new org.json.JSONTokener(v).nextValue().toString(); } catch (Exception ignored) { }
+                    StringBuilder nw = new StringBuilder();          // solo las líneas que no han salido ya en capturas anteriores
+                    for (String ln : r.split("\n")) { if (ln.startsWith("url ") || langSeen.add(ln)) nw.append(ln).append('\n'); }
+                    langLog.append("\n######## CAPTURA ").append(shot).append(" · ").append(name).append(" ########\n").append(nw);
+                    done.run();
+                });
+            } catch (Exception e) { done.run(); }
+        }
+    }
+
     private final Map<String, String> dislikeCache = new java.util.concurrent.ConcurrentHashMap<>();
     private final java.util.Set<String> dislikePending = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
 
@@ -746,7 +828,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
     private int liveHeadPrev = -1, liveHeadCnt = 0;
     private boolean liveBehind = false, liveShownBehind = true, pLiveDvr = true;
 
-    private void noDvrMsg() { snack("Este directo no permite retroceder ni avanzar", null, null, false); }
+    private void noDvrMsg() { snack(I18n.t("Este directo no permite retroceder ni avanzar"), null, null, false); }
     private SeekRipple ripple;
     private FrameLayout fullscreen;
     private View customView;
@@ -824,6 +906,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         if (Th.light) setTheme(R.style.Theme_Garbi_Light);      // tema claro: también las páginas de YouTube pasan a su versión clara
         super.onCreate(state);
         setContentView(R.layout.main);
+        I18n.apply(findViewById(android.R.id.content));
         root = findViewById(R.id.root);
         web = findViewById(R.id.web);
         watch = findViewById(R.id.watch);
@@ -849,6 +932,13 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         startHangWatch();
         ui.postDelayed(stateGuard, 3000);
         acceptConsent();
+        setYtLang(I18n.hl());
+        // versión nueva publicada: se mira una vez al día y, la primera vez que aparece cada versión, se dice una sola vez
+        ui.postDelayed(() -> Updater.check(false, () -> runOnUiThread(() -> {
+            if (!Updater.available() || Updater.latest().equals(App.prefs.getString("updTold", ""))) return;
+            App.prefs.edit().putString("updTold", Updater.latest()).apply();
+            appSnack(I18n.t("Hay una versión nueva: ") + Updater.latest() + " · " + I18n.t("Configuración › Actualizaciones"));
+        })), 9000);
         new Thread(() -> { try { eus.garbi.dl.DownloadService.root(); } catch (Exception ignored) { } }).start();   // carpeta antigua → «YouTxuf»
         shareSheet = new ShareSheet(this, (ViewGroup) root);
         chromeHost = new AppChrome.Host() {
@@ -876,7 +966,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
             @Override public void goBack() { onBackPressed(); }
             @Override public void shareUrl(String url, String t) {
                 Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url).putExtra(Intent.EXTRA_SUBJECT, t);
-                try { startActivity(Intent.createChooser(i, "Compartir")); } catch (Exception ignored) { }
+                try { startActivity(Intent.createChooser(i, I18n.t("Compartir"))); } catch (Exception ignored) { }
             }
             @Override public void openOfficial(String what) {
                 Intent i = getPackageManager().getLaunchIntentForPackage("com.google.android.youtube");
@@ -985,7 +1075,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         StringBuilder sb = new StringBuilder();
         for (String s : YT_HIDE) sb.append(s).append("{display:none!important}\n");
         ytCss = sb.append(BLACK_CSS).append(SEARCH_CSS).toString();
-        playerCtlJs = asset("player_ctl.js").replace("'__CSS__'", FilterEngine.json(ytCss + PLAYER_CSS));
+        playerCtlJs = asset("player_ctl.js").replace("'__CSS__'", FilterEngine.json(ytCss + PLAYER_CSS)).replace("'__TR__'", I18n.jsMap()).replace("__HL__", I18n.hl());
 
         CookieManager.getInstance().setAcceptCookie(true);
         setupWeb(web, R_BROWSE);
@@ -1129,24 +1219,24 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         col.setGravity(Gravity.CENTER);
         col.setPadding((int) (22 * d), (int) (10 * d), (int) (22 * d), (int) (10 * d));
         TextView ti = new TextView(this);
-        ti.setText(age ? "Vídeo con restricción de edad" : "Este vídeo pide iniciar sesión");
+        ti.setText(age ? I18n.t("Vídeo con restricción de edad") : I18n.t("Este vídeo pide iniciar sesión"));
         ti.setTextColor(0xFFFFFFFF); ti.setTextSize(17); ti.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); ti.setGravity(Gravity.CENTER);
         col.addView(ti);
         TextView ms = new TextView(this);
-        ms.setText(age ? "YouTube solo lo reproduce con la sesión iniciada y la edad confirmada en la cuenta." : "YouTube solo lo reproduce con la sesión iniciada.");
+        ms.setText(age ? I18n.t("YouTube solo lo reproduce con la sesión iniciada y la edad confirmada en la cuenta.") : I18n.t("YouTube solo lo reproduce con la sesión iniciada."));
         ms.setTextColor(0xFFC4C4C4); ms.setTextSize(13); ms.setGravity(Gravity.CENTER);
         ms.setPadding(0, (int) (6 * d), 0, (int) (14 * d));
         col.addView(ms);
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER);
         TextView in = new TextView(this);
-        in.setText("Iniciar sesión"); in.setTextColor(0xFF0F0F0F); in.setTextSize(14); in.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); in.setGravity(Gravity.CENTER);
+        in.setText(I18n.t("Iniciar sesión")); in.setTextColor(0xFF0F0F0F); in.setTextSize(14); in.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); in.setGravity(Gravity.CENTER);
         in.setPadding((int) (18 * d), 0, (int) (18 * d), 0);
         android.graphics.drawable.GradientDrawable gi = new android.graphics.drawable.GradientDrawable(); gi.setCornerRadius(18 * d); gi.setColor(0xFFF1F1F1); in.setBackground(gi);
         in.setOnClickListener(v -> { String id = curId; closePlayer(); pendingGateId = id; openLogin(); });
         row.addView(in, new LinearLayout.LayoutParams(-2, (int) (36 * d)));
         TextView no = new TextView(this);
-        no.setText("Cerrar"); no.setTextColor(0xFFF1F1F1); no.setTextSize(14); no.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); no.setGravity(Gravity.CENTER);
+        no.setText(I18n.t("Cerrar")); no.setTextColor(0xFFF1F1F1); no.setTextSize(14); no.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); no.setGravity(Gravity.CENTER);
         no.setPadding((int) (18 * d), 0, (int) (18 * d), 0);
         android.graphics.drawable.GradientDrawable gn = new android.graphics.drawable.GradientDrawable(); gn.setCornerRadius(18 * d); gn.setColor(0x33FFFFFF); no.setBackground(gn);
         no.setOnClickListener(v -> closePlayer());
@@ -1172,7 +1262,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         if ((watchEng || deskEng) && (pD > 0 || revealed)) return;
         errHandled = true;
         // 2: id no válido · 100: no existe · 101/150/152/153: no se permite fuera de YouTube
-        if (code == 2 || code == 100) { snack("Vídeo no disponible", null, null, false); closePlayer(); }
+        if (code == 2 || code == 100) { snack(I18n.t("Vídeo no disponible"), null, null, false); closePlayer(); }
         else if (code == 9001 && !LoginScreen.loggedIn()) {
             // sin sesión, YouTube pide iniciarla (vídeos con restricción de edad…): se explica con un aviso claro, con su botón
             showLoginGate(lastWhy);
@@ -1221,7 +1311,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         if (curId.equals(drmToldFor)) return;
         drmToldFor = curId;
         final String id = curId;
-        snack("Este vídeo tiene protección anticopia (películas compradas) y el móvil no deja verlo dentro de otra app", "ABRIR EN YOUTUBE", () -> openInYoutubeApp(id), false);
+        snack(I18n.t("Este vídeo tiene protección anticopia (películas compradas) y el móvil no deja verlo dentro de otra app"), I18n.t("ABRIR EN YOUTUBE"), () -> openInYoutubeApp(id), false);
     }
 
     private void openInYoutubeApp(String id) {
@@ -1231,7 +1321,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
             pause();
             startActivity(i);
         } catch (Exception e) {
-            snack("No está instalada la app oficial de YouTube", null, null, false);
+            snack(I18n.t("No está instalada la app oficial de YouTube"), null, null, false);
         }
     }
 
@@ -1245,7 +1335,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
             loadCover.setVisibility(View.GONE);
             showCtrl(false);
             ctrl.setVisibility(View.GONE);
-            snack("Acepta el aviso de YouTxuf en el reproductor para ver el vídeo", null, null, false);
+            snack(I18n.t("Acepta el aviso de YouTxuf en el reproductor para ver el vídeo"), null, null, false);
         } else {
             showCtrl(true);
         }
@@ -1289,7 +1379,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
             // película protegida que no arranca en ninguna forma: a la app oficial
             drmToldFor = curId;
             final String id = curId;
-            snack("Este vídeo tiene protección anticopia (películas compradas) y el móvil no deja verlo dentro de otra app", "ABRIR EN YOUTUBE", () -> openInYoutubeApp(id), false);
+            snack(I18n.t("Este vídeo tiene protección anticopia (películas compradas) y el móvil no deja verlo dentro de otra app"), I18n.t("ABRIR EN YOUTUBE"), () -> openInYoutubeApp(id), false);
         }
         else { deskEng = false; setPlayerUa(false); useFallback(); }
     }
@@ -1580,7 +1670,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         return k;
     }
 
-    static String splashName(int k) { return k == SPLASH_RANDOM ? "Aleatoria" : SPLASH_NAMES[Math.max(0, Math.min(SPLASH_NAMES.length - 1, k))]; }
+    static String splashName(int k) { return k == SPLASH_RANDOM ? I18n.t("Aleatoria") : SPLASH_NAMES[Math.max(0, Math.min(SPLASH_NAMES.length - 1, k))]; }
 
     /** Atrás con la ventana de animaciones (o una vista previa) abierta: solo la cierra. */
     private boolean closeSplashChooser() {
@@ -1591,8 +1681,8 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
 
     static final int[] SPLASH_KINDS = {6, 9, 10, 11, 13, 14, 17, 18, 20, 21, 22};      // 12 Pinball, 15 Sónar, 16 Forja y 19 Telón, quitadas
     static boolean splashValid(int k) { for (int v : SPLASH_KINDS) if (v == k) return true; return false; }
-    static final String[] SPLASH_NAMES = {"Bandera pirata (clásica)", "Neón", "Tormenta", "Cofre del tesoro", "Ensamblaje", "Mapa del tesoro", "Neón pirata", "Reflejo", "Cortocircuito", "Bloques de juguete",
-            "Catalejo", "Tele antigua", "Pinball", "Plastilina", "Libro desplegable", "Sónar", "Forja", "Globos", "Constelación", "Telón", "Plantilla y espray", "Tostadora", "Vaho"};
+    static final String[] SPLASH_NAMES = {I18n.t("Bandera pirata (clásica)"), I18n.t("Neón"), I18n.t("Tormenta"), I18n.t("Cofre del tesoro"), I18n.t("Ensamblaje"), I18n.t("Mapa del tesoro"), I18n.t("Neón pirata"), I18n.t("Reflejo"), I18n.t("Cortocircuito"), I18n.t("Bloques de juguete"),
+            I18n.t("Catalejo"), I18n.t("Tele antigua"), I18n.t("Pinball"), I18n.t("Plastilina"), I18n.t("Libro desplegable"), I18n.t("Sónar"), I18n.t("Forja"), I18n.t("Globos"), I18n.t("Constelación"), I18n.t("Telón"), I18n.t("Plantilla y espray"), I18n.t("Tostadora"), I18n.t("Vaho")};
 
     /** WebView con una de las animaciones de assets/splash (con sonido). */
     private WebView makeSplashWeb(int kind, Runnable onDone) {
@@ -1629,7 +1719,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         card.setBackground(bg);
         card.setPadding(0, (int) (d * 20), 0, (int) (d * 8));
         TextView title = new TextView(this);
-        title.setText("Animación de entrada");
+        title.setText(I18n.t("Animación de entrada"));
         title.setTextColor(Th.c(0xFFF1F1F1)); title.setTextSize(18);
         title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
         title.setPadding((int) (d * 24), 0, (int) (d * 24), (int) (d * 12));
@@ -1651,7 +1741,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
             nm.setText(splashName(k)); nm.setTextColor(Th.c(0xFFF1F1F1)); nm.setTextSize(15);
             row.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
             TextView see = new TextView(this);
-            see.setText("Ver"); see.setTextColor(Th.c(0xFF3EA6FF)); see.setTextSize(14);
+            see.setText(I18n.t("Ver")); see.setTextColor(Th.c(0xFF3EA6FF)); see.setTextSize(14);
             see.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
             see.setPadding((int) (d * 14), (int) (d * 8), (int) (d * 14), (int) (d * 8));
             see.setOnClickListener(v -> previewSplash(k));
@@ -1721,7 +1811,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         final boolean firstRun = !App.prefs.getBoolean("welcome2Done", false);
         if (anonStart || firstRun) splash.setElevation(getResources().getDisplayMetrics().density * 120);
         if (anonStart) login.showNow(() -> { });
-        if (firstRun) openWelcome(true);
+        if (firstRun) { openWelcome(true); if (!App.prefs.contains("appLang")) openLangPick(); }
         View lg = findViewById(R.id.splashLogo);
         lg.animate().scaleX(1.25f).scaleY(1.25f).setDuration(420).setInterpolator(new AccelerateInterpolator()).start();
         // Inicio entra acercándose un poco mientras se va la intro
@@ -1739,6 +1829,104 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
                     // La primera vez va todo seguido en la bienvenida (enlaces, avisos…); después, solo lo que siga pendiente
                     if (!firstRun) { maybeAskLinks(); ui.postDelayed(this::askNotifPermission, 500); }
                 }).start();
+    }
+
+    /* Primera vez: lo primero que se ve al irse la intro es la lista de idiomas (encima de la bienvenida). Los textos
+       salen en el idioma del móvil (o en inglés si no es uno de los de la app); cada idioma, en su propia lengua. */
+    private View langPick;
+    private static final String[] LANG_ORDER = {"eu", "es", "en", "zh", "hi", "fr"};
+    void openLangPick() {
+        if (langPick != null) return;
+        final float d = getResources().getDisplayMetrics().density;
+        final boolean lt = Th.light;
+        final int bg = lt ? 0xFFFFFFFF : 0xFF0F0F0F, fg = lt ? 0xFF0F0F0F : 0xFFFFFFFF, mut = lt ? 0xFF606060 : 0xFFA8A8AD, line = lt ? 0xFFE5E5E5 : 0xFF2C2C2E, red = 0xFFD42A1F, ring = lt ? 0xFF909090 : 0xFF6B6B70;
+        final android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        box.setBackgroundColor(bg); box.setClickable(true); box.setElevation(115 * d);      // sobre la bienvenida (110), bajo la intro (120)
+        final android.widget.LinearLayout col = new android.widget.LinearLayout(this);
+        col.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = (int) (28 * d);
+        col.setPadding(pad, (int) (64 * d), pad, (int) (32 * d));
+        android.widget.LinearLayout brand = new android.widget.LinearLayout(this);
+        brand.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        android.widget.ImageView logo = new android.widget.ImageView(this);
+        try { logo.setImageDrawable(getPackageManager().getApplicationIcon(getPackageName())); } catch (Exception ignored) { }
+        brand.addView(logo, new android.widget.LinearLayout.LayoutParams((int) (30 * d), (int) (30 * d)));
+        android.widget.TextView bn = new android.widget.TextView(this);
+        bn.setText("YouTxuf"); bn.setTextColor(fg); bn.setTextSize(22); bn.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        bn.setPadding((int) (10 * d), 0, 0, 0);
+        brand.addView(bn);
+        col.addView(brand);
+        android.widget.TextView h = new android.widget.TextView(this);
+        h.setText(I18n.t("Elige tu idioma")); h.setTextColor(fg); h.setTextSize(30); h.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        android.widget.LinearLayout.LayoutParams hp = new android.widget.LinearLayout.LayoutParams(-1, -2); hp.topMargin = (int) (28 * d);
+        col.addView(h, hp);
+        android.widget.TextView sub = new android.widget.TextView(this);
+        sub.setText(I18n.t("Podrás cambiarlo cuando quieras en Configuración.")); sub.setTextColor(mut); sub.setTextSize(15);
+        android.widget.LinearLayout.LayoutParams sp = new android.widget.LinearLayout.LayoutParams(-1, -2); sp.topMargin = (int) (8 * d); sp.bottomMargin = (int) (14 * d);
+        col.addView(sub, sp);
+        final android.widget.LinearLayout list = new android.widget.LinearLayout(this);
+        list.setOrientation(android.widget.LinearLayout.VERTICAL);
+        final String[] chosen = {I18n.lang()};
+        final java.util.List<String> codes = java.util.Arrays.asList(I18n.CODES);
+        final Runnable[] paint = new Runnable[1];
+        final android.widget.TextView[] names = new android.widget.TextView[LANG_ORDER.length];
+        final android.widget.TextView[] marks = new android.widget.TextView[LANG_ORDER.length];
+        for (int i = 0; i < LANG_ORDER.length; i++) {
+            final String code = LANG_ORDER[i];
+            android.widget.LinearLayout row = new android.widget.LinearLayout(this);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight((int) (64 * d));
+            row.setPadding((int) (4 * d), 0, (int) (4 * d), 0);
+            android.widget.TextView n = new android.widget.TextView(this);
+            n.setText(I18n.NAMES[codes.indexOf(code)]); n.setTextColor(fg); n.setTextSize(19);
+            row.addView(n, new android.widget.LinearLayout.LayoutParams(0, -2, 1f));
+            android.widget.TextView m = new android.widget.TextView(this);
+            m.setGravity(android.view.Gravity.CENTER); m.setTextColor(0xFFFFFFFF); m.setTextSize(14); m.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            row.addView(m, new android.widget.LinearLayout.LayoutParams((int) (26 * d), (int) (26 * d)));
+            names[i] = n; marks[i] = m;
+            row.setContentDescription(I18n.NAMES[codes.indexOf(code)]);
+            row.setOnClickListener(v -> { chosen[0] = code; paint[0].run(); });
+            list.addView(row, new android.widget.LinearLayout.LayoutParams(-1, -2));
+            View ln = new View(this); ln.setBackgroundColor(line);
+            list.addView(ln, new android.widget.LinearLayout.LayoutParams(-1, Math.max(1, (int) d)));
+        }
+        paint[0] = () -> {
+            for (int i = 0; i < LANG_ORDER.length; i++) {
+                boolean on = LANG_ORDER[i].equals(chosen[0]);
+                names[i].setTypeface(on ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
+                android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+                g.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                if (on) g.setColor(red); else { g.setColor(0x00000000); g.setStroke((int) (2 * d), ring); }
+                marks[i].setBackground(g); marks[i].setText(on ? "\u2713" : "");
+            }
+        };
+        paint[0].run();
+        android.widget.ScrollView sc = new android.widget.ScrollView(this);
+        sc.setOverScrollMode(View.OVER_SCROLL_NEVER); sc.setVerticalScrollBarEnabled(false);
+        sc.addView(list);
+        col.addView(sc, new android.widget.LinearLayout.LayoutParams(-1, 0, 1f));
+        android.widget.TextView go = new android.widget.TextView(this);
+        go.setText(I18n.t("Continuar")); go.setTextColor(0xFFFFFFFF); go.setTextSize(16); go.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        go.setGravity(android.view.Gravity.CENTER);
+        android.graphics.drawable.GradientDrawable gb = new android.graphics.drawable.GradientDrawable(); gb.setColor(red); gb.setCornerRadius(27 * d);
+        go.setBackground(gb);
+        android.widget.LinearLayout.LayoutParams gp = new android.widget.LinearLayout.LayoutParams(-1, (int) (54 * d)); gp.topMargin = (int) (16 * d);
+        col.addView(go, gp);
+        go.setOnClickListener(v -> {
+            String code = chosen[0];
+            App.prefs.edit().putString("appLang", code).commit();
+            if (code.equals(I18n.lang())) {          // el mismo idioma en el que ya está: se sigue con la bienvenida
+                final View lp = langPick; langPick = null;
+                if (lp != null) lp.animate().alpha(0f).setDuration(220).withEndAction(() -> { try { ((ViewGroup) lp.getParent()).removeView(lp); } catch (Exception ignored) { } }).start();
+            } else {                                 // otro idioma: se guarda y la app vuelve a arrancar ya en él
+                setYtLang("zh".equals(code) ? "zh-CN" : code);
+                go.setEnabled(false);
+                ui.postDelayed(this::restartApp, 150);
+            }
+        });
+        box.addView(col, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        ((ViewGroup) root).addView(box, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        langPick = box;
     }
 
     Welcome welcome;
@@ -2024,7 +2212,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
 
     static String embedUrl(String id, int t) {
         return "https://www.youtube.com/embed/" + id.replaceAll("[^A-Za-z0-9_-]", "")
-                + "?autoplay=1&playsinline=1&controls=0&rel=0&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0&hl=es&enablejsapi=1"
+                + "?autoplay=1&playsinline=1&controls=0&rel=0&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0&hl=" + I18n.hl() + "&enablejsapi=1"
                 + (t > 0 ? "&start=" + t : "");
     }
 
@@ -2173,7 +2361,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         comments.loadUrl("https://www.youtube.com/live_chat?v=" + Uri.encode(id) + "&is_popout=1" + (Th.light ? "" : "&dark_theme=1"));
         comments.setVisibility(View.VISIBLE);
         DebugPanel.log("chat en directo: " + id);
-        snack("Abriendo el chat…", null, null, false);
+        snack(I18n.t("Abriendo el chat…"), null, null, false);
         ui.removeCallbacks(chatRevealR);
         ui.postDelayed(chatRevealR, 5000);      // por si la página del chat no avisa de que ya está
     }
@@ -2246,7 +2434,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
             String dd = new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.ROOT).format(new java.util.Date());
             int lim = App.prefs.getInt("shortsLimit", 0);
             if (lim > 0 && dd.equals(App.prefs.getString("shortsDay", "")) && App.prefs.getLong("shortsMs", 0) >= lim * 60000L)
-                ui.post(() -> { closeShorts(); appSnack("Hoy ya has llegado a tu límite del feed de Shorts"); });
+                ui.post(() -> { closeShorts(); appSnack(I18n.t("Hoy ya has llegado a tu límite del feed de Shorts")); });
         }
         watchPath = "/shorts/" + id;
         watch.animate().cancel();
@@ -2454,7 +2642,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         if (mode == Mode.NONE) return;
         if (casting) {   // quitar el reproductor = dejar de emitir en la tele
             exitCastMode(false);
-            if (cast != null) { String dn = cast.deviceName(); cast.stop(); snack("Has dejado de enviar a " + dn, null, null, false); }
+            if (cast != null) { String dn = cast.deviceName(); cast.stop(); snack(I18n.t("Has dejado de enviar a ") + dn, null, null, false); }
         }
         savePos();
         hideSkip();
@@ -2574,7 +2762,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         btnAuto.setOnClickListener(v -> {
             setAutoplay(!autoplayNext);
             btnAuto.setImageResource(autoplayNext ? R.drawable.ic_autoplay_on : R.drawable.ic_autoplay_off);
-            snack(autoplayNext ? "La reproducción automática está activada" : "La reproducción automática está desactivada", null, null, false);
+            snack(autoplayNext ? I18n.t("La reproducción automática está activada") : I18n.t("La reproducción automática está desactivada"), null, null, false);
             ui.removeCallbacks(hideCtrlR);
             if (pPlaying && ctrlHideMs() > 0) ui.postDelayed(hideCtrlR, ctrlHideMs());
         });
@@ -2651,7 +2839,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         ccOn = on;
         btnCc.setAlpha(on ? 1f : 0.55f);
         player.evaluateJavascript("window.__garbiCtl&&(__garbiCtl.ccTr&&__garbiCtl.ccTr(" + App.prefs.getBoolean("capTranslate", true) + "),__garbiCtl.cc(" + on + ",true))", null);
-        snack(on ? "Subtítulos activados" : "Subtítulos desactivados", null, null, false);
+        snack(on ? I18n.t("Subtítulos activados") : I18n.t("Subtítulos desactivados"), null, null, false);
     }
 
     private double curTime() {
@@ -2681,7 +2869,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
                 int sz = (int) dp(behind ? 10 : 8);
                 dot.setSize(sz, sz);
                 liveBtn.setCompoundDrawablesRelativeWithIntrinsicBounds(dot, null, null, null);
-                liveBtn.setText(behind ? "Ir al directo" : "En directo");
+                liveBtn.setText(behind ? I18n.t("Ir al directo") : I18n.t("En directo"));
                 android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
                 pill.setCornerRadius(dp(14));
                 pill.setColor(behind ? 0x99000000 : 0x00000000);
@@ -2727,7 +2915,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         if (n == null || n.isEmpty()) {
             if (nextWait < 7 && !curId.isEmpty()) { nextWait++; final String c = curId; ui.postDelayed(() -> { if (c.equals(curId)) playNext(); }, 450); return; }
             nextWait = 0;
-            snack("No hay siguiente vídeo", null, null, false); return;
+            snack(I18n.t("No hay siguiente vídeo"), null, null, false); return;
         }
         nextWait = 0;
         upNext.setVisibility(View.GONE);
@@ -2770,7 +2958,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
             @Override public void run() {
                 if (upNextCancelled || upNext.getVisibility() != View.VISIBLE) return;
                 if (n[0] <= 0) { playNext(); return; }
-                upNextText.setText("Siguiente vídeo en " + n[0]);
+                upNextText.setText(I18n.t("Siguiente vídeo en ") + n[0]);
                 n[0]--;
                 ui.postDelayed(this, 1000);
             }
@@ -2839,7 +3027,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
             }
             @Override public void onScaleEnd(ScaleGestureDetector d) {
                 if (zoomS < 1.06f) resetZoom();
-                else snack("Zoom ×" + String.format(Locale.ROOT, "%.1f", zoomS).replace('.', ',') + " · junta los dedos para quitarlo", null, null, false);
+                else snack(I18n.t("Zoom ×") + String.format(Locale.ROOT, "%.1f", zoomS).replace('.', ',') + I18n.t(" · junta los dedos para quitarlo"), null, null, false);
             }
         });
         playerTouch.setOnTouchListener((v, e) -> {
@@ -3229,7 +3417,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
                 ic.setImageResource(R.drawable.ic_lock);
                 pl.addView(ic, new LinearLayout.LayoutParams((int) dp(22), (int) dp(22)));
                 TextView tx = new TextView(this);
-                tx.setText("Toca aquí para desbloquear");
+                tx.setText(I18n.t("Toca aquí para desbloquear"));
                 tx.setTextColor(0xFFF1F1F1); tx.setTextSize(14);
                 tx.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
                 tx.setPadding((int) dp(10), 0, 0, 0);
@@ -3247,7 +3435,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         } else {
             ui.removeCallbacks(hideLockPill);
             if (lockOv != null && lockOv.getParent() != null) ((ViewGroup) root).removeView(lockOv);
-            if (say) { snack("Pantalla desbloqueada", null, null, false); showCtrl(true); }
+            if (say) { snack(I18n.t("Pantalla desbloqueada"), null, null, false); showCtrl(true); }
         }
     }
 
@@ -3259,17 +3447,24 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
             Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
                     .putExtra(Intent.EXTRA_TITLE, "YouTxuf-ajustes-" + new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new java.util.Date()) + ".json");
             startActivityForResult(i, REQ_BACKUP_SAVE);
-        } catch (Exception e) { snack("Este móvil no deja elegir dónde guardar", null, null, false); }
+        } catch (Exception e) { snack(I18n.t("Este móvil no deja elegir dónde guardar"), null, null, false); }
     }
 
     void backupOpen() {
         try {
             startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), REQ_BACKUP_OPEN);
-        } catch (Exception e) { snack("Este móvil no deja elegir el archivo", null, null, false); }
+        } catch (Exception e) { snack(I18n.t("Este móvil no deja elegir el archivo"), null, null, false); }
     }
 
     /** Cierra y vuelve a abrir la app (los ajustes y el tema se leen al arrancar). */
     void restartApp() {
+        try { CookieManager.getInstance().flush(); } catch (Exception ignored) { }
+        try {
+            // lo hace una pantalla en otro proceso: cierra este y vuelve a abrir la app (ver RestartActivity)
+            startActivity(new Intent(this, RestartActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("pid", android.os.Process.myPid()));
+            overridePendingTransition(0, 0);
+            return;
+        } catch (Exception ignored) { }
         try {
             Intent li = getPackageManager().getLaunchIntentForPackage(getPackageName());
             if (li != null) { li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK); startActivity(li); }
@@ -3354,7 +3549,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
                 String ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
                 byte[] b = Backup.export(App.prefs, ver).getBytes(java.nio.charset.StandardCharsets.UTF_8);
                 try (java.io.OutputStream os = getContentResolver().openOutputStream(uri, "wt")) { if (os == null) throw new java.io.IOException("sin acceso"); os.write(b); }
-                snack("Copia de los ajustes guardada", null, null, false);
+                snack(I18n.t("Copia de los ajustes guardada"), null, null, false);
             } else {
                 java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
                 try (java.io.InputStream is = getContentResolver().openInputStream(uri)) {
@@ -3363,13 +3558,13 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
                     while ((n = is.read(buf)) > 0) { bo.write(buf, 0, n); if (bo.size() > 8 * 1024 * 1024) throw new java.io.IOException("archivo demasiado grande"); }
                 }
                 int n = Backup.restore(new String(bo.toByteArray(), java.nio.charset.StandardCharsets.UTF_8), App.prefs);
-                snack(n + " ajustes restaurados. Reiniciando…", null, null, false);
+                snack(n + I18n.t(" ajustes restaurados. Reiniciando…"), null, null, false);
                 // los ajustes se leen al arrancar: se reinicia la app para que valgan todos
                 ui.postDelayed(this::restartApp, 1300);
             }
         } catch (Exception e) {
             DebugPanel.log("copia de seguridad: " + e);
-            snack(req == REQ_BACKUP_SAVE ? "No se ha podido guardar la copia" : "Ese archivo no es una copia de los ajustes de YouTxuf", null, null, false);
+            snack(req == REQ_BACKUP_SAVE ? I18n.t("No se ha podido guardar la copia") : I18n.t("Ese archivo no es una copia de los ajustes de YouTxuf"), null, null, false);
         }
     }
 
@@ -3389,7 +3584,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
             miniOverlay.setVisibility(View.GONE);
             miniCtrl.setVisibility(View.GONE);
             playerBox.animate().alpha(0f).setDuration(260).withEndAction(() -> playerBox.setAlpha(0.01f)).start();
-            pillTitle.setText(title.isEmpty() ? "Reproduciendo audio" : title);
+            pillTitle.setText(title.isEmpty() ? I18n.t("Reproduciendo audio") : title);
             pillTitle.setSelected(true);
             pill.setVisibility(View.VISIBLE);
             pill.setAlpha(0f);
@@ -3428,47 +3623,47 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         hl.gravity = Gravity.CENTER_HORIZONTAL;
         hl.bottomMargin = (int) dp(8);
         sheet.addView(handle, hl);
-        addRow(R.drawable.ic_download, "Descargar", "Vídeo o audio, en el formato que quieras", () -> { engineMaxQuality(); dlSheet.open(curId, title); });
-        addRow(R.drawable.ic_quality, "Calidad", qName(App.prefs.getString("quality", "auto")), this::openQuality);
-        addRow(R.drawable.ic_speed, "Velocidad de reproducción", (pRateUser == 1 ? "Normal" : (fmtRate(pRateUser))), this::openSpeeds);
+        addRow(R.drawable.ic_download, I18n.t("Descargar"), I18n.t("Vídeo o audio, en el formato que quieras"), () -> { engineMaxQuality(); dlSheet.open(curId, title); });
+        addRow(R.drawable.ic_quality, I18n.t("Calidad"), qName(App.prefs.getString("quality", "auto")), this::openQuality);
+        addRow(R.drawable.ic_speed, I18n.t("Velocidad de reproducción"), (pRateUser == 1 ? I18n.t("Normal") : (fmtRate(pRateUser))), this::openSpeeds);
         if (audioTracks.size() > 1)
-            addRow(R.drawable.ic_audio, "Pista de audio", audioCur >= 0 && audioCur < audioTracks.size() ? audioTracks.get(audioCur) : "Original", this::openAudio);
+            addRow(R.drawable.ic_audio, I18n.t("Pista de audio"), audioCur >= 0 && audioCur < audioTracks.size() ? audioTracks.get(audioCur) : I18n.t("Original"), this::openAudio);
         if (!pLive && !curId.isEmpty()) {
-            addRow(R.drawable.ic_list, "Capítulos", "Saltar a una parte del vídeo", () -> extras().chapters(curId));
-            addRow(R.drawable.ic_doc, "Transcripción", "El texto del vídeo, con buscador", () -> extras().transcript(curId));
+            addRow(R.drawable.ic_list, I18n.t("Capítulos"), I18n.t("Saltar a una parte del vídeo"), () -> extras().chapters(curId));
+            addRow(R.drawable.ic_doc, I18n.t("Transcripción"), I18n.t("El texto del vídeo, con buscador"), () -> extras().transcript(curId));
         }
-        addRow(R.drawable.ic_cc, "Subtítulos", ccOn ? "Activados" : "Desactivados", () -> { setCc(!ccOn); closeSettings(); });
-        addRow(R.drawable.ic_textsize, "Estilo de subtítulos", "Tamaño, fondo y color", this::openCapStyle);
+        addRow(R.drawable.ic_cc, I18n.t("Subtítulos"), ccOn ? I18n.t("Activados") : I18n.t("Desactivados"), () -> { setCc(!ccOn); closeSettings(); });
+        addRow(R.drawable.ic_textsize, I18n.t("Estilo de subtítulos"), I18n.t("Tamaño, fondo y color"), this::openCapStyle);
         String fit = App.prefs.getString("fit", "contain");
-        addRow(R.drawable.ic_fit, "Ajuste de imagen", fit.equals("cover") ? "Rellenar" : fit.equals("fill") ? "Estirar" : "Ajustar", this::openFit);
-        addRow(R.drawable.ic_skip, "Saltar patrocinios", sbModeName(sbMode()), () -> {
+        addRow(R.drawable.ic_fit, I18n.t("Ajuste de imagen"), fit.equals("cover") ? I18n.t("Rellenar") : fit.equals("fill") ? I18n.t("Estirar") : I18n.t("Ajustar"), this::openFit);
+        addRow(R.drawable.ic_skip, I18n.t("Saltar patrocinios"), sbModeName(sbMode()), () -> {
             String m = sbMode(), nx = m.equals("btn") ? "auto" : m.equals("auto") ? "off" : "btn";
             App.prefs.edit().putString("sbMode", nx).apply();
-            snack(nx.equals("btn") ? "Te saldrá un botón para saltar los patrocinios" : nx.equals("auto") ? "Los patrocinios se saltarán solos" : "Patrocinios: sin aviso", null, null, false);
+            snack(nx.equals("btn") ? I18n.t("Te saldrá un botón para saltar los patrocinios") : nx.equals("auto") ? I18n.t("Los patrocinios se saltarán solos") : I18n.t("Patrocinios: sin aviso"), null, null, false);
             if (nx.equals("off")) hideSkip();
             closeSettings();
         });
-        addRow(R.drawable.ic_play, "Reproducción automática", autoplayNext ? "Activada" : "Desactivada", () -> {
+        addRow(R.drawable.ic_play, I18n.t("Reproducción automática"), autoplayNext ? I18n.t("Activada") : I18n.t("Desactivada"), () -> {
             autoplayNext = !autoplayNext;
             App.prefs.edit().putBoolean("autoplay", autoplayNext).apply();
-            snack(autoplayNext ? "Reproducción automática activada" : "Reproducción automática desactivada", null, null, false);
+            snack(autoplayNext ? I18n.t("Reproducción automática activada") : I18n.t("Reproducción automática desactivada"), null, null, false);
             closeSettings();
         });
-        if (!pLive) addRow(R.drawable.ic_repeat, "Repetir el vídeo", loopOn ? "Activado: al acabar, vuelve a empezar" : "Desactivado", () -> {
+        if (!pLive) addRow(R.drawable.ic_repeat, I18n.t("Repetir el vídeo"), loopOn ? I18n.t("Activado: al acabar, vuelve a empezar") : I18n.t("Desactivado"), () -> {
             loopOn = !loopOn;
-            snack(loopOn ? "El vídeo se repetirá al terminar" : "Repetición desactivada", null, null, false);
+            snack(loopOn ? I18n.t("El vídeo se repetirá al terminar") : I18n.t("Repetición desactivada"), null, null, false);
             closeSettings();
         });
-        addRow(R.drawable.ic_volume, "Refuerzo de volumen", boostPct <= 100 ? "Normal" : boostPct + " %", this::openBoost);
-        if (!pLive) addRow(R.drawable.ic_skip_next, "Saltar silencios", skipSilence() ? "Activado" : "Desactivado", () -> {
+        addRow(R.drawable.ic_volume, I18n.t("Refuerzo de volumen"), boostPct <= 100 ? I18n.t("Normal") : boostPct + " %", this::openBoost);
+        if (!pLive) addRow(R.drawable.ic_skip_next, I18n.t("Saltar silencios"), skipSilence() ? I18n.t("Activado") : I18n.t("Desactivado"), () -> {
             boolean on = !skipSilence();
             App.prefs.edit().putBoolean("skipSilence", on).apply();
             applyFx(true);
-            snack(on ? "Los silencios largos se pasarán deprisa" : "Saltar silencios desactivado", null, null, false);
+            snack(on ? I18n.t("Los silencios largos se pasarán deprisa") : I18n.t("Saltar silencios desactivado"), null, null, false);
             closeSettings();
         });
-        addRow(R.drawable.ic_headphones, "Solo audio", "Quitar la imagen y seguir escuchando", () -> { closeSettings(); setAudioOnly(true); });
-        addRow(R.drawable.ic_lock, "Bloquear la pantalla", "Los toques no hacen nada hasta que la desbloquees", () -> { closeSettings(); setLocked(true, true); });
+        addRow(R.drawable.ic_headphones, I18n.t("Solo audio"), I18n.t("Quitar la imagen y seguir escuchando"), () -> { closeSettings(); setAudioOnly(true); });
+        addRow(R.drawable.ic_lock, I18n.t("Bloquear la pantalla"), I18n.t("Los toques no hacen nada hasta que la desbloquees"), () -> { closeSettings(); setLocked(true, true); });
         showSheet();
         // pistas de audio disponibles (para la próxima vez que se abra el menú)
         player.evaluateJavascript("window.__garbiInfo?__garbiInfo():''", v -> {
@@ -3499,8 +3694,8 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
             case "medium": return "360p";
             case "small": return "240p";
             case "tiny": return "144p";
-            case "max": return "Máxima posible";
-            default: return "Automática";
+            case "max": return I18n.t("Máxima posible");
+            default: return I18n.t("Automática");
         }
     }
 
@@ -3515,7 +3710,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
     }
 
     private void openQuality() {
-        sheetHead("Calidad");
+        sheetHead(I18n.t("Calidad"));
         String cur = App.prefs.getString("quality", "auto");
         List<String> ql = new ArrayList<>(qualities);
         if (ql.isEmpty()) { ql.add("hd1080"); ql.add("hd720"); ql.add("large"); ql.add("medium"); ql.add("small"); }
@@ -3525,14 +3720,14 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
             addRow(q.equals(cur) ? R.drawable.ic_check : 0, qName(q), null, () -> {
                 App.prefs.edit().putString("quality", q).apply();
                 playerJs("__garbiExtra.quality(" + FilterEngine.json(q) + ")");
-                snack("Calidad: " + qName(q), null, null, false);
+                snack(I18n.t("Calidad: ") + qName(q), null, null, false);
                 closeSettings();
             });
         }
     }
 
     private void openAudio() {
-        sheetHead("Pista de audio");
+        sheetHead(I18n.t("Pista de audio"));
         for (int i = 0; i < audioTracks.size(); i++) {
             final int k = i;
             addRow(i == audioCur ? R.drawable.ic_check : 0, audioTracks.get(i), null, () -> {
@@ -3544,10 +3739,10 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
     }
 
     private void openFit() {
-        sheetHead("Ajuste de imagen");
+        sheetHead(I18n.t("Ajuste de imagen"));
         String cur = App.prefs.getString("fit", "contain");
-        String[][] o = {{"contain", "Ajustar", "Todo el vídeo, con bandas si hace falta"}, {"cover", "Rellenar", "Sin bandas negras (recorta un poco)"},
-                {"fill", "Estirar", "Ocupa toda la pantalla (deforma)"}};
+        String[][] o = {{"contain", I18n.t("Ajustar"), I18n.t("Todo el vídeo, con bandas si hace falta")}, {"cover", I18n.t("Rellenar"), I18n.t("Sin bandas negras (recorta un poco)")},
+                {"fill", I18n.t("Estirar"), I18n.t("Ocupa toda la pantalla (deforma)")}};
         for (String[] x : o) addRow(x[0].equals(cur) ? R.drawable.ic_check : 0, x[1], x[2], () -> { setFit(x[0]); closeSettings(); });
     }
 
@@ -3557,14 +3752,14 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
     }
 
     private void openCapStyle() {
-        sheetHead("Estilo de subtítulos");
+        sheetHead(I18n.t("Estilo de subtítulos"));
         String size = App.prefs.getString("capSize", "normal"), bgS = App.prefs.getString("capBg", "trans"), col = App.prefs.getString("capColor", "white");
-        String[][] sizes = {{"small", "Pequeño"}, {"normal", "Normal"}, {"large", "Grande"}, {"xl", "Muy grande"}};
-        String[][] bgs = {{"none", "Sin fondo"}, {"trans", "Translúcido"}, {"black", "Negro"}};
-        String[][] cols = {{"white", "Blanco"}, {"yellow", "Amarillo"}};
-        addRow(R.drawable.ic_textsize, "Tamaño", label(sizes, size), () -> cycle("capSize", sizes, size));
-        addRow(R.drawable.ic_cc, "Fondo", label(bgs, bgS), () -> cycle("capBg", bgs, bgS));
-        addRow(R.drawable.ic_cc, "Color", label(cols, col), () -> cycle("capColor", cols, col));
+        String[][] sizes = {{"small", I18n.t("Pequeño")}, {"normal", I18n.t("Normal")}, {"large", I18n.t("Grande")}, {"xl", I18n.t("Muy grande")}};
+        String[][] bgs = {{"none", I18n.t("Sin fondo")}, {"trans", I18n.t("Translúcido")}, {"black", I18n.t("Negro")}};
+        String[][] cols = {{"white", I18n.t("Blanco")}, {"yellow", I18n.t("Amarillo")}};
+        addRow(R.drawable.ic_textsize, I18n.t("Tamaño"), label(sizes, size), () -> cycle("capSize", sizes, size));
+        addRow(R.drawable.ic_cc, I18n.t("Fondo"), label(bgs, bgS), () -> cycle("capBg", bgs, bgS));
+        addRow(R.drawable.ic_cc, I18n.t("Color"), label(cols, col), () -> cycle("capColor", cols, col));
     }
 
     static String label(String[][] o, String k) { for (String[] x : o) if (x[0].equals(k)) return x[1]; return o[0][1]; }
@@ -3599,14 +3794,14 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
     private void openBoost() {
         sheet.removeAllViews();
         TextView head = new TextView(this);
-        head.setText("Refuerzo de volumen");
+        head.setText(I18n.t("Refuerzo de volumen"));
         head.setTextColor(Th.c(0xFFAAAAAA));
         head.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         head.setPadding((int) dp(20), (int) dp(6), 0, (int) dp(8));
         sheet.addView(head);
         int[] ps = {100, 150, 200, 300};
         for (int pc : ps) {
-            addRow(pc == boostPct ? R.drawable.ic_check : 0, pc == 100 ? "Normal (100 %)" : pc + " %", pc == 300 ? "Para vídeos grabados muy bajo" : null, () -> {
+            addRow(pc == boostPct ? R.drawable.ic_check : 0, pc == 100 ? I18n.t("Normal (100 %)") : pc + " %", pc == 300 ? I18n.t("Para vídeos grabados muy bajo") : null, () -> {
                 boostPct = pc;
                 applyFx(true);
                 closeSettings();
@@ -3618,13 +3813,13 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         sheet.removeAllViews();
         double[] rs = {0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2};
         TextView head = new TextView(this);
-        head.setText("Velocidad de reproducción");
+        head.setText(I18n.t("Velocidad de reproducción"));
         head.setTextColor(Th.c(0xFFAAAAAA));
         head.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         head.setPadding((int) dp(20), (int) dp(6), 0, (int) dp(8));
         sheet.addView(head);
         for (double r : rs) {
-            addRow(r == pRateUser ? R.drawable.ic_check : 0, r == 1 ? "Normal" : fmtRate(r), null, () -> {
+            addRow(r == pRateUser ? R.drawable.ic_check : 0, r == 1 ? I18n.t("Normal") : fmtRate(r), null, () -> {
                 pRateUser = r;
                 App.prefs.edit().putFloat("rate", (float) r).apply();
                 setRate(r);
@@ -3763,7 +3958,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
             double at = resumeAt;
             if (at > 15 && at < pD - 20 && App.prefs.getBoolean("resumeOn", true)) {
                 seekTo(at);
-                snack("Continuando desde " + fmtTime(at), "AL INICIO", () -> seekTo(0), false);
+                snack(I18n.t("Continuando desde ") + fmtTime(at), I18n.t("AL INICIO"), () -> seekTo(0), false);
             }
             if (pRateUser != 1) setRate(pRateUser);
             String q = saverOn ? "tiny" : prefQuality();       // sin imagen: la calidad mínima también en el vídeo siguiente
@@ -3828,19 +4023,19 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
     static String segName(String c) {
         switch (c) {
             case "sponsor": return "patrocinio";
-            case "selfpromo": return "autopromoción";
+            case "selfpromo": return I18n.t("autopromoción");
             case "interaction": return "recordatorio";
             case "intro": return "intro";
             case "outro": return "final";
             case "preview": return "avance";
-            case "music_offtopic": return "parte sin música";
+            case "music_offtopic": return I18n.t("parte sin música");
             default: return "segmento";
         }
     }
 
     /** Patrocinios: «btn» (botón para saltar, por defecto), «auto» (solos) u «off». */
     static String sbMode() { return App.prefs.getString("sbMode", "btn"); }
-    static String sbModeName(String m) { return m.equals("auto") ? "Automático" : m.equals("off") ? "Desactivado" : "Con botón"; }
+    static String sbModeName(String m) { return m.equals("auto") ? I18n.t("Automático") : m.equals("off") ? I18n.t("Desactivado") : I18n.t("Con botón"); }
 
     static boolean autoCat(String c) { return c.equals("sponsor") || c.equals("selfpromo") || c.equals("interaction"); }
 
@@ -3916,7 +4111,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         }
         if (skipShown != in && !inPip) {
             skipShown = in;
-            skipBtn.setText("Saltar " + segName(in.cat) + "  ⏭");
+            skipBtn.setText(I18n.t("Saltar ") + segName(in.cat) + "  ⏭");
             skipBtn.setVisibility(View.VISIBLE);
             skipBtn.setAlpha(0f);
             skipBtn.setTranslationX(dp(16));
@@ -4025,7 +4220,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
                 auth.append(sd[0]).append(' ').append(ts).append('_').append(sha1Hex(in)).append(us.isEmpty() ? "" : "_u");
             }
             String ver = mweb ? yc.optString("MWEB_VER", "2.20251201.01.00") : "2.20251201.01.00";
-            JSONObject cl = new JSONObject().put("clientName", mweb ? "MWEB" : "WEB").put("clientVersion", ver).put("hl", "es").put("gl", "ES");
+            JSONObject cl = new JSONObject().put("clientName", mweb ? "MWEB" : "WEB").put("clientVersion", ver).put("hl", I18n.hl()).put("gl", I18n.gl());
             String visitor = yc.optString("VISITOR_DATA", "");
             if (!visitor.isEmpty()) cl.put("visitorData", visitor);
             JSONObject req = new JSONObject(bodyJson == null || bodyJson.isEmpty() ? "{}" : bodyJson);
@@ -4088,7 +4283,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
                 auth.append(sd[0]).append(' ').append(ts).append('_').append(sha1Hex(in)).append(us.isEmpty() ? "" : "_u");
             }
             String ver = yc.optString("WEB_VER", "2.20251201.01.00");
-            JSONObject client = new JSONObject().put("clientName", "WEB").put("clientVersion", ver).put("hl", "es").put("gl", "ES");
+            JSONObject client = new JSONObject().put("clientName", "WEB").put("clientVersion", ver).put("hl", I18n.hl()).put("gl", I18n.gl());
             String visitor = yc.optString("VISITOR_DATA", "");
             if (!visitor.isEmpty()) client.put("visitorData", visitor);
             JSONObject req = new JSONObject().put("context", new JSONObject().put("client", client)
@@ -4272,7 +4467,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         String vid = mode != Mode.NONE ? curId : shorts ? (shortsPath.startsWith("/shorts/") ? shortsPath : watchPath).replaceFirst("^/shorts/", "").replaceAll("[/?#].*$", "")
                 : fallback ? watchId : mainPath.startsWith("/watch") ? Uri.parse("https://m.youtube.com" + mainPath).getQueryParameter("v") : "";
         if (vid == null || local) vid = "";
-        String by = local ? "Descargas" : mode != Mode.NONE ? author : "";
+        String by = local ? I18n.t("Descargas") : mode != Mode.NONE ? author : "";
         if (p != lastPlaying || !t.equals(lastTitle) || !vid.equals(lastVid) || !by.equals(lastBy)) {
             lastPlaying = p;
             lastTitle = t;
@@ -4354,10 +4549,10 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         int fl = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         List<RemoteAction> acts = new ArrayList<>();
         acts.add(new RemoteAction(Icon.createWithResource(this, p ? R.drawable.ic_pause : R.drawable.ic_play),
-                p ? "Pausar" : "Reproducir", p ? "Pausar" : "Reproducir",
+                p ? I18n.t("Pausar") : I18n.t("Reproducir"), p ? I18n.t("Pausar") : I18n.t("Reproducir"),
                 PendingIntent.getBroadcast(this, 10, new Intent(A_PIP_TOGGLE).setPackage(getPackageName()), fl)));
         if (mode != Mode.NONE)
-            acts.add(new RemoteAction(Icon.createWithResource(this, R.drawable.ic_headphones), "Solo audio", "Quitar la imagen y seguir escuchando",
+            acts.add(new RemoteAction(Icon.createWithResource(this, R.drawable.ic_headphones), I18n.t("Solo audio"), I18n.t("Quitar la imagen y seguir escuchando"),
                     PendingIntent.getBroadcast(this, 11, new Intent(A_PIP_AUDIO).setPackage(getPackageName()), fl)));
         PictureInPictureParams.Builder b = new PictureInPictureParams.Builder()
                 .setAspectRatio(shortsPip() ? shortsRatio() : new Rational(16, 9))
@@ -4625,10 +4820,10 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         i.setPackage(CHROME);
         try {
             startActivity(i);
-            snack("Abriendo en Chrome · " + FilterEngine.hostOf(url), null, null, true);
+            snack(I18n.t("Abriendo en Chrome · ") + FilterEngine.hostOf(url), null, null, true);
         } catch (ActivityNotFoundException e) {
             // sin Chrome: a otro navegador, siempre nombrándolo (si YouTxuf recibe los enlaces, sin nombre volvería aquí)
-            if (!LinkRouter.forward(this, Uri.parse(url), null)) Toast.makeText(this, "No hay navegador para abrir el enlace", Toast.LENGTH_SHORT).show();
+            if (!LinkRouter.forward(this, Uri.parse(url), null)) Toast.makeText(this, I18n.t("No hay navegador para abrir el enlace"), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -4717,10 +4912,10 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
     static final String[] LINK_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"};
     /** Enlaces de prueba, uno por cada forma habitual: se mira qué app los abriría ahora mismo. */
     static final String[][] LINK_TESTS = {
-            {"Vídeos (www.youtube.com)", "https://www.youtube.com/watch?v=dQw4w9WgXcQ"},
-            {"Enlaces cortos (youtu.be)", "https://youtu.be/dQw4w9WgXcQ"},
-            {"Shorts y enlaces sin «www»", "https://youtube.com/shorts/dQw4w9WgXcQ"},
-            {"Versión móvil (m.youtube.com)", "https://m.youtube.com/watch?v=dQw4w9WgXcQ"}};
+            {I18n.t("Vídeos (www.youtube.com)"), "https://www.youtube.com/watch?v=dQw4w9WgXcQ"},
+            {I18n.t("Enlaces cortos (youtu.be)"), "https://youtu.be/dQw4w9WgXcQ"},
+            {I18n.t("Shorts y enlaces sin «www»"), "https://youtube.com/shorts/dQw4w9WgXcQ"},
+            {I18n.t("Versión móvil (m.youtube.com)"), "https://m.youtube.com/watch?v=dQw4w9WgXcQ"}};
     static final int LINKS_OK = 0, LINKS_OFF = 1, LINKS_OFFICIAL = 2, LINKS_ASK = 3, LINKS_OTHER = 4;
 
     /** Direcciones que aún no están añadidas (Android 12+). Si «Abrir enlaces compatibles» está apagado, todas. */
@@ -4769,8 +4964,8 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
     }
 
     String appLabel(String pkg) {
-        if (pkg == null) return "no se sabe";
-        if (pkg.isEmpty()) return "Android pregunta con cuál";
+        if (pkg == null) return I18n.t("no se sabe");
+        if (pkg.isEmpty()) return I18n.t("Android pregunta con cuál");
         if (pkg.equals(getPackageName())) return "YouTxuf";
         try { return String.valueOf(getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pkg, 0))); } catch (Exception e) { return pkg; }
     }
@@ -4818,7 +5013,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         if (linkWizard != null) linkWizard.onResume();
         int st = linkState();
         if (appSettings != null) appSettings.linksChanged();
-        if (lastLinkState > LINKS_OK && st == LINKS_OK && (linkWizard == null || !linkWizard.isOpen())) snack("Listo: los enlaces de YouTube se abren ya en YouTxuf", null, null, false);
+        if (lastLinkState > LINKS_OK && st == LINKS_OK && (linkWizard == null || !linkWizard.isOpen())) snack(I18n.t("Listo: los enlaces de YouTube se abren ya en YouTxuf"), null, null, false);
         lastLinkState = st;
     }
 
@@ -4867,9 +5062,9 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         long last = App.prefs.getLong("askLinksAt", 0);
         if (System.currentTimeMillis() - last < 3L * 24 * 3600 * 1000) return;
         App.prefs.edit().putLong("askLinksAt", System.currentTimeMillis()).apply();
-        String msg = st == LINKS_OFFICIAL ? "Los enlaces de YouTube se los está quedando la app oficial"
-                : st == LINKS_ASK ? "Android aún pregunta con qué app abrir los enlaces de YouTube"
-                : "Los enlaces de YouTube de otras apps todavía no se abren en YouTxuf";
+        String msg = st == LINKS_OFFICIAL ? I18n.t("Los enlaces de YouTube se los está quedando la app oficial")
+                : st == LINKS_ASK ? I18n.t("Android aún pregunta con qué app abrir los enlaces de YouTube")
+                : I18n.t("Los enlaces de YouTube de otras apps todavía no se abren en YouTxuf");
         ui.postDelayed(() -> snack(msg, "ARREGLAR", this::openLinkWizard, false), 1500);
     }
 
@@ -4961,7 +5156,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
             String v = u.getQueryParameter("v");
             if (v == null && u.getHost() != null && u.getHost().endsWith("youtu.be") && u.getPath() != null && u.getPath().length() > 1) v = u.getPath().substring(1);
             if (v != null && v.equals(curId) && mode != Mode.NONE) return;      // es el que ya estás viendo
-            snack("Tienes copiado un enlace de YouTube", "ABRIR", () -> handleIntent(new Intent(Intent.ACTION_VIEW, Uri.parse(url))), false);
+            snack(I18n.t("Tienes copiado un enlace de YouTube"), "ABRIR", () -> handleIntent(new Intent(Intent.ACTION_VIEW, Uri.parse(url))), false);
         } catch (Exception e) { DebugPanel.log("portapapeles: " + e); }
     }
 
@@ -5053,7 +5248,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
             return;
         }
         if (tapped) { expectedUrl = null; openInChrome(target); return; }
-        snack("Ventana emergente bloqueada · " + FilterEngine.hostOf(target), "CHROME", () -> openInChrome(target), false);
+        snack(I18n.t("Ventana emergente bloqueada · ") + FilterEngine.hostOf(target), "CHROME", () -> openInChrome(target), false);
     }
 
     static boolean sameUrl(String a, String b) { return strip(a).equals(strip(b)); }
@@ -5084,7 +5279,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
             i.addCategory(Intent.CATEGORY_BROWSABLE);
             startActivity(i);
         } catch (Exception ex) {
-            Toast.makeText(this, "No hay ninguna app para abrir esto", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, I18n.t("No hay ninguna app para abrir esto"), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -5211,7 +5406,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
             watch.evaluateJavascript("window.__garbiCtl&&__garbiCtl.watch(false)", null);
             watch.reload();
         } else watch.loadUrl(watchUrl(id, 0));
-        snack("Este vídeo solo se puede ver en la página de YouTxuf", null, null, false);
+        snack(I18n.t("Este vídeo solo se puede ver en la página de YouTxuf"), null, null, false);
         onPlaybackChanged();
     }
 
@@ -5328,7 +5523,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
                     return false;
                 }
                 if (req.hasGesture() || req.isRedirect()) openInChrome(url);
-                else snack("Enlace externo bloqueado · " + FilterEngine.hostOf(url), "CHROME", () -> openInChrome(url), false);
+                else snack(I18n.t("Enlace externo bloqueado · ") + FilterEngine.hostOf(url), "CHROME", () -> openInChrome(url), false);
                 return true;
             }
             if (inner) return false;
@@ -5382,7 +5577,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
                 maybeDismissSplash(); syncChrome(); if (chrome != null) chrome.applyPageClasses();
                 if (url != null && isYouTube(FilterEngine.hostOf(url)) && LoginScreen.checkReturn()) {
                     CookieManager.getInstance().flush();
-                    appSnack(LoginScreen.pendingEmail.isEmpty() ? "Sesión iniciada" : "Sesión iniciada como " + LoginScreen.pendingEmail);
+                    appSnack(LoginScreen.pendingEmail.isEmpty() ? I18n.t("Sesión iniciada") : I18n.t("Sesión iniciada como ") + LoginScreen.pendingEmail);
                     if (pendingGateId != null) { final String gid = pendingGateId; pendingGateId = null; ui.postDelayed(() -> openWatch(gid, 0), 700); }   // el vídeo que pedía sesión
                 }
             }
@@ -5547,6 +5742,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
                             + (role == R_PLAYER ? PLAYER_CSS : "") + (role == R_COMMENTS ? COMMENTS_CSS : "") : "")
                     + (role == R_COMMENTS || role == R_WATCH ? ",\"c5\":" + App.prefs.getBoolean("comments5", true) + ",\"cdump\":" + App.prefs.getBoolean("commentsDump", false)
                             + ",\"sdump\":" + App.prefs.getBoolean("shortsDump", false) + ",\"rtest\":" + false : "")
+                    + ",\"lang\":\"" + I18n.lang() + "\",\"hl\":\"" + I18n.hl() + "\",\"tr\":" + I18n.jsMap()
                     + ",\"proc\":" + (on ? e.procFor(host) : "[]") + "}";
         }
 
@@ -5725,7 +5921,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         public void shareLink(String url, String title) {
             ui.post(() -> {
                 Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url).putExtra(Intent.EXTRA_SUBJECT, title);
-                try { startActivity(Intent.createChooser(i, "Compartir")); } catch (Exception ignored) { }
+                try { startActivity(Intent.createChooser(i, I18n.t("Compartir"))); } catch (Exception ignored) { }
             });
         }
 
@@ -5739,8 +5935,8 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         public void notifKindOff(String msg) {
             String k = NotifJob.category(msg == null ? "" : msg);
             App.prefs.edit().putBoolean(k, false).apply();
-            String n = "nMentions".equals(k) ? "menciones" : "nComments".equals(k) ? "actividad en tus comentarios" : "nRecos".equals(k) ? "vídeos recomendados" : "suscripciones";
-            ui.post(() -> appSnack("Ya no recibirás avisos de " + n));
+            String n = "nMentions".equals(k) ? "menciones" : "nComments".equals(k) ? I18n.t("actividad en tus comentarios") : "nRecos".equals(k) ? I18n.t("vídeos recomendados") : "suscripciones";
+            ui.post(() -> appSnack(I18n.t("Ya no recibirás avisos de ") + n));
         }
 
         @JavascriptInterface
@@ -5799,7 +5995,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
                 npShown = on;
                 if (chrome == null) return;
                 chrome.setNotifsOpen(on);
-                if (on) { chrome.update("/feed/notifications", "Notificaciones"); }
+                if (on) { chrome.update("/feed/notifications", I18n.t("Notificaciones")); }
                 else syncChrome();
             });
         }
@@ -5856,6 +6052,8 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
                     if (App.prefs.getBoolean("seqDumpDone3", false)) return;
                     App.prefs.edit().putBoolean("seqDumpDone3", true).apply();
                 } else if ("e".equals(kind)) {   // fallo al editar un comentario: se copia (sin límite, solo al fallar)
+                } else if ("d".equals(kind)) {   // menú de un comentario propio sin «Eliminar»: se copia
+                } else if ("g".equals(kind)) {   // prueba de los GIF en comentarios: se copia (una vez por vídeo, lo limita la página)
                 } else {
                 String key = "s".equals(kind) ? "shortsDump" : "commentsDump";
                 if (!App.prefs.getBoolean(key, false)) return;
@@ -5866,7 +6064,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
                 try {
                     android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                     cm.setPrimaryClip(android.content.ClipData.newPlainText("Estructura", html));
-                    appSnack("p".equals(kind) ? "No encuentro el enlace de la publicación: he copiado sus datos, pégalos en el chat" : "m".equals(kind) ? "He copiado cómo es el menú del comentario: pégalo en el chat" : "e".equals(kind) ? "No se ha podido editar: he copiado por qué, pégalo en el chat" : "q".equals(kind) ? "Prueba de los Shorts del canal copiada: pégala en el chat" : "Estructura copiada: pégala en el chat");
+                    appSnack("p".equals(kind) ? "No encuentro el enlace de la publicación: he copiado sus datos, pégalos en el chat" : "m".equals(kind) ? "He copiado cómo es el menú del comentario: pégalo en el chat" : "g".equals(kind) ? "Prueba del GIF copiada: pégala en el chat" : "d".equals(kind) ? "No encuentro «Eliminar»: he copiado el menú, pégalo en el chat" : "e".equals(kind) ? "No se ha podido editar: he copiado por qué, pégalo en el chat" : "q".equals(kind) ? "Prueba de los Shorts del canal copiada: pégala en el chat" : "Estructura copiada: pégala en el chat");
                 } catch (Exception e) { appSnack("No se ha podido copiar la estructura"); }
             });
         }
@@ -6132,6 +6330,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         if (voiceScreen != null && voiceScreen.close()) return;
         if (tvLogin != null && tvLogin.isOpen()) { tvLogin.back(); return; }
         if (linkWizard != null && linkWizard.isOpen()) { linkWizard.close(); return; }
+        if (langPick != null) return;            // primero hay que elegir idioma
         if (welcome != null && welcome.back()) return;
         if (closeSplashChooser()) return;      // la ventana de animaciones: atrás solo la cierra
         if (locked) { showLockPill(); return; }  // pantalla bloqueada: atrás tampoco hace nada
@@ -6227,7 +6426,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
             miniPlay.setImageResource(ic); if (miniPP != null) miniPP.setImageResource(ic);
             pillPlay.setImageResource(ic);
             spinner.setVisibility(buf ? View.VISIBLE : View.GONE);
-            castLabel.setText("Reproduciendo en " + cast.deviceName());
+            castLabel.setText(I18n.t("Reproduciendo en ") + cast.deviceName());
             updateTime();
             ui.postDelayed(this, 500);
         }
@@ -6260,7 +6459,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
             pbx.addView(castCover, pbx.indexOfChild(player) + 1, new FrameLayout.LayoutParams(-1, -1));
         }
         casting = true;
-        castLabel.setText("Reproduciendo en " + cast.deviceName());
+        castLabel.setText(I18n.t("Reproduciendo en ") + cast.deviceName());
         loadCastThumb(curId);
         castCover.setAlpha(0f);
         castCover.setVisibility(View.VISIBLE);
@@ -6327,13 +6526,13 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         card.setBackground(bg);
         card.setPadding((int) (d * 24), (int) (d * 22), (int) (d * 12), (int) (d * 8));
         TextView title = new TextView(this);
-        title.setText("¿Salir de YouTxuf?");
+        title.setText(I18n.t("¿Salir de YouTxuf?"));
         title.setTextColor(Th.c(0xFFF1F1F1));
         title.setTextSize(18);
         title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
         card.addView(title);
         TextView msg = new TextView(this);
-        msg.setText("Se cerrará la aplicación.");
+        msg.setText(I18n.t("Se cerrará la aplicación."));
         msg.setTextColor(Th.c(0xFFAAAAAA));
         msg.setTextSize(14);
         msg.setPadding(0, (int) (d * 10), (int) (d * 12), (int) (d * 14));
@@ -6341,7 +6540,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.END);
-        TextView no = dlgButton("No", d), yes = dlgButton("Sí", d);
+        TextView no = dlgButton(I18n.t("No"), d), yes = dlgButton(I18n.t("Sí"), d);
         no.setOnClickListener(v -> hideExitDialog());
         yes.setOnClickListener(v -> { hideExitDialog(); finishAndRemoveTask(); });
         row.addView(no);
@@ -6383,6 +6582,7 @@ public class MainActivity extends Activity implements PlaybackService.Ctl, Cast.
     @Override
     protected void onResume() {
         super.onResume();
+        /* botón «PRUEBA» de idiomas retirado: verificación terminada */
         // al volver a la app con un Short abierto: que no se quede encogido en una esquina
         shortsNudges = 0;
         if (shorts && !inPip) { ui.postDelayed(() -> fixShortsSize(true), 250); ui.postDelayed(() -> fixShortsSize(true), 1200); }

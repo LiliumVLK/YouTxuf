@@ -95,7 +95,7 @@ final class ShareSheet {
         LinearLayout ht = new LinearLayout(act);
         ht.setOrientation(LinearLayout.VERTICAL);
         ht.setPadding(dp(12), 0, dp(8), 0);
-        TextView h1 = text("Compartiendo", 12, Th.c(0xFFAAAAAA), false);
+        TextView h1 = text(I18n.t("Compartiendo"), 12, Th.c(0xFFAAAAAA), false);
         TextView h2 = text(t.isEmpty() ? base : t, 14, Th.c(0xFFF1F1F1), true);
         h2.setSingleLine(true); h2.setEllipsize(TextUtils.TruncateAt.END);
         ht.addView(h1); ht.addView(h2);
@@ -134,14 +134,14 @@ final class ShareSheet {
             apps.addView(appCell(r.loadIcon(pm), r.loadLabel(pm).toString(), () -> {
                 Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link(base, withTime[0], atSec, isShort))
                         .putExtra(Intent.EXTRA_SUBJECT, t).setComponent(cn);
-                try { act.startActivity(i); } catch (Exception e) { act.appSnack("No se ha podido abrir"); }
+                try { act.startActivity(i); } catch (Exception e) { act.appSnack(I18n.t("No se ha podido abrir")); }
                 close();
             }));
         }
         View mv = moreIcon();
-        apps.addView(appCell(null, "Más", () -> {
+        apps.addView(appCell(null, I18n.t("Más"), () -> {
             Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link(base, withTime[0], atSec, isShort)).putExtra(Intent.EXTRA_SUBJECT, t);
-            try { act.startActivity(Intent.createChooser(i, "Compartir")); } catch (Exception ignored) { }
+            try { act.startActivity(Intent.createChooser(i, I18n.t("Compartir"))); } catch (Exception ignored) { }
             close();
         }, mv));
         panel.addView(hs);
@@ -152,11 +152,11 @@ final class ShareSheet {
         sl.bottomMargin = dp(4);
         panel.addView(sep, sl);
 
-        panel.addView(row(R.drawable.ic_copy, "Copiar enlace", () -> {
+        panel.addView(row(R.drawable.ic_copy, I18n.t("Copiar enlace"), () -> {
             ClipboardManager cm = (ClipboardManager) act.getSystemService(Context.CLIPBOARD_SERVICE);
             MainActivity.clipOwnAt = System.currentTimeMillis();
             if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("YouTxuf", link(base, withTime[0], atSec, isShort)));
-            act.appSnack("Enlace copiado en el portapapeles");
+            act.appSnack(I18n.t("Enlace copiado en el portapapeles"));
             close();
         }));
         Intent qs = new Intent(Intent.ACTION_SEND).setType("text/plain")
@@ -167,7 +167,7 @@ final class ShareSheet {
             final Intent q = qs;
             panel.addView(row(R.drawable.ic_quickshare, "Quick Share", () -> {
                 q.putExtra(Intent.EXTRA_TEXT, link(base, withTime[0], atSec, isShort));
-                try { act.startActivity(q); } catch (Exception e) { act.appSnack("Quick Share no está disponible"); }
+                try { act.startActivity(q); } catch (Exception e) { act.appSnack(I18n.t("Quick Share no está disponible")); }
                 close();
             }));
         }

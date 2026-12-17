@@ -72,6 +72,9 @@ final class Welcome {
             if (act.needsNotifPermission()) pages.put("notif");
             pages.put("done");
             JSONObject cfg = new JSONObject().put("pages", pages).put("linksOk", act.linkState() == MainActivity.LINKS_OK).put("anon", !LoginScreen.loggedIn());
+            JSONObject tr = new JSONObject();
+            for (String k : new String[]{"ANUNCIO", "PATROCINIO", "Sin anuncios", "Segundo plano", "¡Mira este vídeo!", "Nuevo vídeo de tu canal favorito", "Descarga completada", "BIENVENIDO", "Esto es YouTxuf", "YouTube sin anuncios, a tu manera.", "Lo dejamos listo en un paso.", "Lo dejamos listo en {n} pasos.", "Empezar", "PASO {i} DE {n}", "HECHO", "Los vídeos que te manden por WhatsApp, Telegram o el navegador ya se abren aquí.", "Repasar", "Que los vídeos que te manden por WhatsApp o Telegram se abran aquí y no en la app de YouTube.", "Configurar", "Avisos", "Controles con la pantalla apagada, el progreso de las descargas y los vídeos nuevos de tus canales.", "Permitir", "¡Todo listo!", "Solo queda iniciar sesión para tener tus suscripciones (o entrar sin cuenta).", "Ya puedes ver YouTube a tu manera.", "Entrar", "Elige tu idioma", "Podrás cambiarlo cuando quieras en Configuración.", "Descargas", "Enlaces de YouTube", "Continuar", "Ahora no"}) { String v = I18n.t(k); if (!v.equals(k)) tr.put(k, v); }
+            cfg.put("tr", tr);
             js("W.init(" + cfg + ")");
         } catch (Exception e) { DebugPanel.log("bienvenida: " + e); finish(); }
     }

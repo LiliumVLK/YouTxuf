@@ -64,11 +64,11 @@ final class AppChrome {
 
     static final int REQ_VOICE = 7301;
     static final String[][] CHIPS = {
-            {"Inicio", "/"},
-            {"Suscripciones", "/feed/subscriptions"},
-            {"Música", "/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"},
-            {"En directo", "/channel/UC4R8DWoMoI7CAwX8_LjQHig"},
-            {"Pódcasts", "/podcasts"},
+            {I18n.t("Inicio"), "/"},
+            {I18n.t("Suscripciones"), "/feed/subscriptions"},
+            {I18n.t("Música"), "/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"},
+            {I18n.t("En directo"), "/channel/UC4R8DWoMoI7CAwX8_LjQHig"},
+            {I18n.t("Pódcasts"), "/podcasts"},
     };
 
     private final MainActivity act;
@@ -216,7 +216,7 @@ final class AppChrome {
 
     private void buildBottom() {
         navHome = new ImageView(act); navHome.setColorFilter(Th.c(0xFFF1F1F1));
-        navHomeT = new TextView(act); navHomeT.setText("Inicio");
+        navHomeT = new TextView(act); navHomeT.setText(I18n.t("Inicio"));
         navItem(navHome, navHomeT, v -> {
             // sin sesión: Inicio lleva siempre a la portada (la del buscador), esté donde esté la página
             if (!LoginScreen.loggedIn()) { npOpen = false; act.anonHome(); return; }
@@ -235,7 +235,7 @@ final class AppChrome {
         ((LinearLayout.LayoutParams) navAdd.getLayoutParams()).width = dp(32);
         ((LinearLayout.LayoutParams) navAdd.getLayoutParams()).height = dp(32);
         navYou = new ImageView(act);
-        navYouT = new TextView(act); navYouT.setText("Tú");
+        navYouT = new TextView(act); navYouT.setText(I18n.t("Tú"));
         navItem(navYou, navYouT, v -> {
             if (!LoginScreen.loggedIn()) { act.openLogin(); return; }      // sin sesión: la pantalla de inicio de sesión
             if (npOpen && sameBase("/feed/you")) { nav(() -> { }); return; }
@@ -390,23 +390,23 @@ final class AppChrome {
 
     private void resultsMenu() {
         sheet("", new String[][]{
-                {String.valueOf(R.drawable.ic_tune), "Filtros de búsqueda", "filters"},
-                {String.valueOf(R.drawable.ic_history), "Historial de búsquedas", "hist"},
+                {String.valueOf(R.drawable.ic_tune), I18n.t("Filtros de búsqueda"), "filters"},
+                {String.valueOf(R.drawable.ic_history), I18n.t("Historial de búsquedas"), "hist"},
         }, k -> { if ("filters".equals(k)) filtersDialog(); else openSearch(""); });
     }
 
     // filtros (como en la app): se guardan como el parámetro «sp» de YouTube
     private int fType, fDur, fDate, fSort;
     private final java.util.LinkedHashSet<Integer> fFeat = new java.util.LinkedHashSet<>();
-    private static final String[] TYPES = {"Todo", "Vídeos", "Canales", "Listas de reproducción", "Películas"};
+    private static final String[] TYPES = {I18n.t("Todo"), I18n.t("Vídeos"), I18n.t("Canales"), I18n.t("Listas de reproducción"), I18n.t("Películas")};
     private static final int[] TYPE_V = {0, 1, 2, 3, 4};
-    private static final String[] DURS = {"Cualquiera", "Menos de 4 minutos", "De 4 a 20 minutos", "Más de 20 minutos"};
+    private static final String[] DURS = {I18n.t("Cualquiera"), I18n.t("Menos de 4 minutos"), I18n.t("De 4 a 20 minutos"), I18n.t("Más de 20 minutos")};
     private static final int[] DUR_V = {0, 1, 3, 2};
-    private static final String[] DATES = {"Cualquier momento", "Hoy", "Esta semana", "Este mes", "Este año"};
+    private static final String[] DATES = {I18n.t("Cualquier momento"), I18n.t("Hoy"), I18n.t("Esta semana"), I18n.t("Este mes"), I18n.t("Este año")};
     private static final int[] DATE_V = {0, 2, 3, 4, 5};
-    private static final String[] SORTS = {"Relevancia", "Popularidad", "Fecha de subida", "Valoración"};
+    private static final String[] SORTS = {I18n.t("Relevancia"), I18n.t("Popularidad"), I18n.t("Fecha de subida"), I18n.t("Valoración")};
     private static final int[] SORT_V = {0, 3, 2, 1};
-    private static final String[] FEATS = {"En directo", "4K", "HD", "Subtítulos", "Creative Commons", "360°", "VR180", "3D", "HDR", "Ubicación", "Comprado"};
+    private static final String[] FEATS = {I18n.t("En directo"), "4K", "HD", I18n.t("Subtítulos"), "Creative Commons", "360°", "VR180", "3D", "HDR", I18n.t("Ubicación"), I18n.t("Comprado")};
     private static final int[] FEAT_F = {8, 14, 4, 5, 6, 15, 26, 7, 25, 23, 9};
 
     private static String buildSp(int sort, int date, int type, int dur, java.util.Set<Integer> feats) {
@@ -441,11 +441,11 @@ final class AppChrome {
         GradientDrawable cg = new GradientDrawable(); cg.setCornerRadius(dp(12)); cg.setColor(Th.c(0xFF282828));
         card.setBackground(cg);
         card.setPadding(dp(20), dp(20), dp(12), dp(8));
-        TextView h = text("Filtros de búsqueda", 18, Th.c(0xFFF1F1F1), true);
+        TextView h = text(I18n.t("Filtros de búsqueda"), 18, Th.c(0xFFF1F1F1), true);
         h.setPadding(0, 0, 0, dp(12));
         card.addView(h);
         String[][] names = {TYPES, DURS, DATES, SORTS};
-        String[] labels = {"Tipo", "Duración", "Fecha de subida", "Prioridad"};
+        String[] labels = {I18n.t("Tipo"), I18n.t("Duración"), I18n.t("Fecha de subida"), I18n.t("Prioridad")};
         for (int r = 0; r < 4; r++) {
             final int ri = r;
             LinearLayout row = new LinearLayout(act);
@@ -467,7 +467,7 @@ final class AppChrome {
             row.addView(val, new LinearLayout.LayoutParams(0, -2, 1f));
             card.addView(row);
         }
-        TextView fh = text("Características", 13, Th.c(0xFFAAAAAA), false);
+        TextView fh = text(I18n.t("Características"), 13, Th.c(0xFFAAAAAA), false);
         fh.setPadding(0, dp(14), 0, dp(8));
         card.addView(fh);
         android.widget.GridLayout grid = null;
@@ -507,8 +507,8 @@ final class AppChrome {
         LinearLayout btns = new LinearLayout(act);
         btns.setGravity(Gravity.END);
         btns.setPadding(0, dp(12), 0, 0);
-        TextView cancel = text("Cancelar", 14, Th.c(0xFF3EA6FF), true);
-        TextView ok = text("Aplicar", 14, Th.c(0xFF3EA6FF), true);
+        TextView cancel = text(I18n.t("Cancelar"), 14, Th.c(0xFF3EA6FF), true);
+        TextView ok = text(I18n.t("Aplicar"), 14, Th.c(0xFF3EA6FF), true);
         for (TextView b : new TextView[]{cancel, ok}) {
             b.setPadding(dp(14), dp(10), dp(14), dp(10));
             b.setBackground(new RippleDrawable(ColorStateList.valueOf(Th.c(0x223EA6FF)), null, new ColorDrawable(Th.c(0xFFFFFFFF))));
@@ -587,7 +587,7 @@ final class AppChrome {
             }
         } else if (v == 1) {
             // «Tú»: cuentas + iconos + ajustes
-            TextView acc = text("Cuentas", 14, Th.c(0xFFF1F1F1), true);
+            TextView acc = text(I18n.t("Cuentas"), 14, Th.c(0xFFF1F1F1), true);
             acc.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, act.getDrawable(R.drawable.ic_expand_more), null);
             acc.setCompoundDrawablePadding(dp(2));
             acc.setGravity(Gravity.CENTER_VERTICAL);
@@ -665,7 +665,7 @@ final class AppChrome {
     void showFreshPill(Runnable onTap) {
         if (!enabled || variant != 0 || !(path.isEmpty() || path.equals("/"))) return;
         if (freshPill == null) {
-            freshPill = text("Últimos vídeos", 14, Th.c(0xFFFFFFFF), true);
+            freshPill = text(I18n.t("Últimos vídeos"), 14, Th.c(0xFFFFFFFF), true);
             freshPill.setGravity(Gravity.CENTER);
             freshPill.setCompoundDrawablesRelativeWithIntrinsicBounds(act.getDrawable(R.drawable.ic_replay), null, null, null);
             freshPill.setCompoundDrawableTintList(ColorStateList.valueOf(Th.c(0xFFFFFFFF)));
@@ -694,11 +694,11 @@ final class AppChrome {
 
     // ------------------------------------------------------------------ Crear (+)
     private void showCreate() {
-        sheet("Crear", new String[][]{
-                {String.valueOf(R.drawable.ic_nav_shorts_o), "Crear un Short", "short"},
-                {String.valueOf(R.drawable.ic_upload), "Subir un vídeo", "upload"},
-                {String.valueOf(R.drawable.ic_live), "Emitir en directo", "live"},
-                {String.valueOf(R.drawable.ic_edit), "Crear publicación", "post"},
+        sheet(I18n.t("Crear"), new String[][]{
+                {String.valueOf(R.drawable.ic_nav_shorts_o), I18n.t("Crear un Short"), "short"},
+                {String.valueOf(R.drawable.ic_upload), I18n.t("Subir un vídeo"), "upload"},
+                {String.valueOf(R.drawable.ic_live), I18n.t("Emitir en directo"), "live"},
+                {String.valueOf(R.drawable.ic_edit), I18n.t("Crear publicación"), "post"},
         }, k -> host.openOfficial(k));
     }
 
@@ -790,7 +790,7 @@ final class AppChrome {
         GradientDrawable g = new GradientDrawable(); g.setCornerRadius(dp(20)); g.setColor(Th.c(0x1FFFFFFF));
         boxW.setBackground(g);
         searchBox = new EditText(act);
-        searchBox.setHint("Buscar en YouTxuf");
+        searchBox.setHint(I18n.t("Buscar en YouTxuf"));
         searchBox.setHintTextColor(Th.c(0xFFAAAAAA));
         searchBox.setTextColor(Th.c(0xFFF1F1F1));
         searchBox.setTextSize(16);
@@ -941,7 +941,7 @@ final class AppChrome {
         new Thread(() -> {
             List<String> sug = new ArrayList<>();
             try {
-                HttpURLConnection c = (HttpURLConnection) new URL("https://suggestqueries-clients6.youtube.com/complete/search?client=youtube&ds=yt&hl=es&gl=ES&ie=utf-8&oe=utf-8&q="
+                HttpURLConnection c = (HttpURLConnection) new URL("https://suggestqueries-clients6.youtube.com/complete/search?client=youtube&ds=yt&hl=" + I18n.hl() + "&gl=" + I18n.gl() + "&ie=utf-8&oe=utf-8&q="
                         + URLEncoder.encode(q.trim(), "UTF-8")).openConnection();
                 c.setConnectTimeout(5000); c.setReadTimeout(5000);
                 try (InputStream in = c.getInputStream()) {
@@ -1015,9 +1015,9 @@ final class AppChrome {
         r.setOnClickListener(v -> doSearch(q));
         if (hist) r.setOnLongClickListener(v -> {
             new android.app.AlertDialog.Builder(act, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                    .setTitle(q).setMessage("¿Quitar del historial de búsqueda?")
-                    .setNegativeButton("Cancelar", null)
-                    .setPositiveButton("Quitar", (dlg, w) -> { removeHistory(q); fillList(searchBox.getText().toString()); })
+                    .setTitle(q).setMessage(I18n.t("¿Quitar del historial de búsqueda?"))
+                    .setNegativeButton(I18n.t("Cancelar"), null)
+                    .setPositiveButton(I18n.t("Quitar"), (dlg, w) -> { removeHistory(q); fillList(searchBox.getText().toString()); })
                     .show();
             return true;
         });

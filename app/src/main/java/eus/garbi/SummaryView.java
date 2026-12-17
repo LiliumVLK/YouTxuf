@@ -109,7 +109,7 @@ final class SummaryView {
         tt.setPadding(dp(4), dp(12), dp(4), 0);
         col.addView(tt, new LinearLayout.LayoutParams(w, -2));
         hintV = new TextView(act);
-        hintV.setText("Preparando el resumen…");
+        hintV.setText(I18n.t("Preparando el resumen…"));
         hintV.setTextColor(0xFFAAAAAA); hintV.setTextSize(12);
         hintV.setPadding(dp(4), dp(4), dp(4), 0);
         col.addView(hintV, new LinearLayout.LayoutParams(w, -2));
@@ -134,15 +134,15 @@ final class SummaryView {
                 ui.post(() -> {
                     if (tk != token || page == null) return;
                     if (tt.getText().length() == 0 && nm != null) tt.setText(nm);
-                    if (fb == null || fb.getUrls() == null || fb.getUrls().isEmpty()) { fail("Este vídeo no tiene resumen (es un directo o es muy reciente). Toca la imagen para verlo."); return; }
+                    if (fb == null || fb.getUrls() == null || fb.getUrls().isEmpty()) { fail(I18n.t("Este vídeo no tiene resumen (es un directo o es muy reciente). Toca la imagen para verlo.")); return; }
                     set = fb; dur = du;
-                    hintV.setText("Resumen de todo el vídeo · toca la imagen para verlo");
+                    hintV.setText(I18n.t("Resumen de todo el vídeo · toca la imagen para verlo"));
                     loadSheets(tk);
                     ui.post(tickR);
                 });
             } catch (Throwable e) {
                 DebugPanel.log("resumen: " + e);
-                ui.post(() -> { if (tk == token && page != null) fail("No se ha podido preparar el resumen. Toca la imagen para ver el vídeo."); });
+                ui.post(() -> { if (tk == token && page != null) fail(I18n.t("No se ha podido preparar el resumen. Toca la imagen para ver el vídeo.")); });
             }
         });
     }

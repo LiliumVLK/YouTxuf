@@ -68,7 +68,7 @@ final class VoiceScreen {
         say.setTextColor(Th.c(0xFFF1F1F1));
         say.setTextSize(24);
         say.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-        say.setText("Escuchando…");
+        say.setText(I18n.t("Escuchando…"));
         FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
         sl.topMargin = dp(120); sl.leftMargin = dp(24); sl.rightMargin = dp(24);
         view.addView(say, sl);
@@ -108,11 +108,11 @@ final class VoiceScreen {
                     .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
             sr.startListening(i);
             listening = true;
-            say.setText("Escuchando…");
+            say.setText(I18n.t("Escuchando…"));
             mic.setColorFilter(Th.c(0xFFFFFFFF));
             ((GradientDrawable) mic.getBackground()).setColor(Th.c(0xFFE52521));
         } catch (Exception e) {
-            say.setText("No se ha podido usar el micrófono");
+            say.setText(I18n.t("No se ha podido usar el micrófono"));
         }
     }
 
@@ -143,7 +143,7 @@ final class VoiceScreen {
             idle();
             if (say == null) return;
             say.setText(error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
-                    ? "No te he entendido. Toca el micrófono para volver a intentarlo." : "No se ha podido escuchar. Toca el micrófono para volver a intentarlo.");
+                    ? I18n.t("No te he entendido. Toca el micrófono para volver a intentarlo.") : I18n.t("No se ha podido escuchar. Toca el micrófono para volver a intentarlo."));
         }
         @Override public void onResults(Bundle b) {
             ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);

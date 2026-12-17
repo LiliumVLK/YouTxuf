@@ -3,6 +3,8 @@
   if (window.__garbiPC) return 'ok';
   window.__garbiPC = 1;
   var CSS = '__CSS__';
+  var TRM = '__TR__', HL = '__HL__', LANG = HL.slice(0, 2).toLowerCase();
+  var T = function (s) { return (TRM && typeof TRM === 'object' && TRM[s]) || s; };
 
   function putCss() {
     if (document.getElementById('garbi-pcss')) return;
@@ -74,7 +76,7 @@
   function pickTrack(p) {
     try {
       var l = p.getOption('captions', 'tracklist') || [];
-      for (var i = 0; i < l.length; i++) if ((l[i].languageCode || '').indexOf('es') === 0) return l[i];
+      for (var i = 0; i < l.length; i++) if ((l[i].languageCode || '').indexOf(LANG) === 0) return l[i];
       return l[0] || null;
     } catch (e) { return null; }
   }
@@ -165,9 +167,9 @@
             var tr = pickTrack(p); if (!tr) return;
             var o = { languageCode: tr.languageCode };
             /* no hay subtítulos en español: se pide a YouTube su traducción automática de los que haya */
-            if (ccTranslate && (tr.languageCode || '').toLowerCase().indexOf('es') !== 0 && tr.is_translateable !== false) {
-              o.translationLanguage = { languageCode: 'es', languageName: 'Español' };
-              try { if (ccSay) window.GarbiBridge.snack('Subtítulos traducidos automáticamente al español' + (tr.languageName || tr.displayName ? ' (del ' + String(tr.languageName || tr.displayName).toLowerCase() + ')' : '')); } catch (e2) {}
+            if (ccTranslate && (tr.languageCode || '').toLowerCase().indexOf(LANG) !== 0 && tr.is_translateable !== false) {
+              o.translationLanguage = { languageCode: HL, languageName: HL };
+              try { if (ccSay) window.GarbiBridge.snack(T('Subtítulos traducidos automáticamente al español') + (tr.languageName || tr.displayName ? ' (' + String(tr.languageName || tr.displayName) + ')' : '')); } catch (e2) {}
             }
             ccSay = false;
             try { p.setOption('captions', 'track', o); } catch (e3) { try { p.setOption('captions', 'track', { languageCode: tr.languageCode }); } catch (e4) {} }
@@ -305,7 +307,7 @@
     },
     /* refuerzo de volumen / salto de silencios; «say» = avisar si no se puede */
     fx: function (boost, skip, say) {
-      fxSet(boost, skip, function (ok) { if (!ok && say) { try { window.GarbiBridge.snack('Este vídeo no deja cambiar el sonido ahora mismo'); } catch (e) {} } });
+      fxSet(boost, skip, function (ok) { if (!ok && say) { try { window.GarbiBridge.snack(T('Este vídeo no deja cambiar el sonido ahora mismo')); } catch (e) {} } });
     },
     fit: function (m) { fitMode = m || 'contain'; applyFit(); },
     capStyle: function (css) { styleEl('garbi-cap').textContent = css || ''; }
@@ -313,7 +315,7 @@
   function trackName(t, i) {
     try { var li = t.getLanguageInfo && t.getLanguageInfo(); if (li && li.getName) return li.getName(); } catch (e) {}
     try { if (t.name) return String(t.name); if (t.displayName) return String(t.displayName); } catch (e) {}
-    return 'Pista ' + (i + 1);
+    return T('Pista ') + (i + 1);
   }
   function trackId(t) {
     try { var li = t.getLanguageInfo && t.getLanguageInfo(); if (li && li.getId) return li.getId(); } catch (e) {}

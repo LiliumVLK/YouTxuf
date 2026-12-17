@@ -293,7 +293,7 @@ final class LocalPlayer {
         double at = savedPos();
         if (queue.size() < 2 && App.prefs.getBoolean("resumeOn", true) && at > 15 && at * 1000 < dur - 20000) {
             pSeek((int) (at * 1000));
-            host.localSnack("Continuando desde " + MainActivity.fmtTime(at), "AL INICIO", () -> { if (page != null) pSeek(0); });
+            host.localSnack(I18n.t("Continuando desde ") + MainActivity.fmtTime(at), I18n.t("AL INICIO"), () -> { if (page != null) pSeek(0); });
         }
         focus(true);
         pStart();
@@ -316,7 +316,7 @@ final class LocalPlayer {
         if (page == null) return;
         // en una lista, un archivo que no se puede reproducir se salta (sin entrar en bucle si fallan todos)
         if (queue.size() > 1 && ++fails < queue.size()) { ui.post(() -> step(1, false)); return; }
-        host.localSnack("No se ha podido reproducir este archivo", null, null);
+        host.localSnack(I18n.t("No se ha podido reproducir este archivo"), null, null);
         close();
     }
 

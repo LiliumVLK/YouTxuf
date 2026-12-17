@@ -105,7 +105,7 @@ final class LinkWizard {
         alt = text("", 14, Th.c(0xFF3EA6FF), false);
         alt.setGravity(Gravity.CENTER); alt.setPadding(dp(12), dp(12), dp(12), dp(4));
         col.addView(alt, new LinearLayout.LayoutParams(-1, -2));
-        later = text("Ahora no", 14, Th.c(0xFFAAAAAA), false);
+        later = text(I18n.t("Ahora no"), 14, Th.c(0xFFAAAAAA), false);
         later.setGravity(Gravity.CENTER); later.setPadding(dp(12), dp(10), dp(12), dp(8));
         later.setOnClickListener(v -> close());
         col.addView(later, new LinearLayout.LayoutParams(-1, -2));
@@ -172,26 +172,26 @@ final class LinkWizard {
         boolean has1 = act.officialYoutubeActive(), d1 = s1done(), d2 = s2done(), ok = allOk();
         steps.removeAllViews();
         int n = 1;
-        if (has1) step(n++, d1, !d1, "Quitarle los enlaces a YouTube",
-                d1 ? "Hecho" : a12() ? "Se abre la pantalla «Abrir de forma predeterminada» de YouTube.\n① Apaga el interruptor «Abrir enlaces compatibles».\n② Vuelve atrás."
-                        : "Se abre la ficha de YouTube.\n① Entra en «Abrir de forma predeterminada».\n② Pulsa «Borrar valores predeterminados».\n③ Vuelve atrás.");
-        step(n, d2, d1 && !d2, "Dárselos a YouTxuf",
-                d2 ? "Hecho" : a12() ? "Se abre la misma pantalla, pero de YouTxuf.\n① Enciende «Abrir enlaces compatibles».\n② Pulsa «Añadir enlace».\n③ Marca TODAS las casillas.\n④ Pulsa «Añadir» y vuelve atrás."
-                        : "Toca un enlace de YouTube en cualquier app, elige YouTxuf y pulsa «Siempre».");
+        if (has1) step(n++, d1, !d1, I18n.t("Quitarle los enlaces a YouTube"),
+                d1 ? I18n.t("Hecho") : a12() ? I18n.t("Se abre la pantalla «Abrir de forma predeterminada» de YouTube.\n① Apaga el interruptor «Abrir enlaces compatibles».\n② Vuelve atrás.")
+                        : I18n.t("Se abre la ficha de YouTube.\n① Entra en «Abrir de forma predeterminada».\n② Pulsa «Borrar valores predeterminados».\n③ Vuelve atrás."));
+        step(n, d2, d1 && !d2, I18n.t("Dárselos a YouTxuf"),
+                d2 ? I18n.t("Hecho") : a12() ? I18n.t("Se abre la misma pantalla, pero de YouTxuf.\n① Enciende «Abrir enlaces compatibles».\n② Pulsa «Añadir enlace».\n③ Marca TODAS las casillas.\n④ Pulsa «Añadir» y vuelve atrás.")
+                        : I18n.t("Toca un enlace de YouTube en cualquier app, elige YouTxuf y pulsa «Siempre»."));
         alt.setVisibility(View.GONE); alt.setOnClickListener(null);
         later.setVisibility(View.VISIBLE);
-        later.setText("Ahora no"); later.setOnClickListener(v -> close());
+        later.setText(I18n.t("Ahora no")); later.setOnClickListener(v -> close());
         if (ok) {
             showDemo(0);
             kick.setText("HECHO");
-            title.setText("¡Listo!");
-            sub.setText("Los enlaces de YouTube que toques en otras apps se abrirán en YouTxuf.");
-            btn.setText("Entendido");
+            title.setText(I18n.t("¡Listo!"));
+            sub.setText(I18n.t("Los enlaces de YouTube que toques en otras apps se abrirán en YouTxuf."));
+            btn.setText(I18n.t("Entendido"));
             later.setVisibility(View.GONE);
             if (wasOk) {            // abierto para repasar: se quedan los pasos a la vista y se puede volver a entrar en los ajustes
-                sub.setText("Ya está hecho: los enlaces de YouTube se abren en YouTxuf. Si quieres repasarlo, estos son los dos sitios.");
-                if (has1 || act.officialInstalled()) { alt.setText("Abrir los ajustes de enlaces de YouTube"); alt.setVisibility(View.VISIBLE); alt.setOnClickListener(v -> act.openOfficialYtSettings()); }
-                later.setText("Abrir los ajustes de enlaces de YouTxuf"); later.setVisibility(View.VISIBLE); later.setOnClickListener(v -> act.openLinkSettings());
+                sub.setText(I18n.t("Ya está hecho: los enlaces de YouTube se abren en YouTxuf. Si quieres repasarlo, estos son los dos sitios."));
+                if (has1 || act.officialInstalled()) { alt.setText(I18n.t("Abrir los ajustes de enlaces de YouTube")); alt.setVisibility(View.VISIBLE); alt.setOnClickListener(v -> act.openOfficialYtSettings()); }
+                later.setText(I18n.t("Abrir los ajustes de enlaces de YouTxuf")); later.setVisibility(View.VISIBLE); later.setOnClickListener(v -> act.openLinkSettings());
                 return;
             }
             closing = true;
@@ -201,28 +201,28 @@ final class LinkWizard {
         int total = has1 ? 2 : 1;
         if (!d1) {
             showDemo(a12() ? 1 : 0);
-            kick.setText("PASO 1 DE " + total);
-            title.setText("Quitarle los enlaces a YouTube");
-            sub.setText(tried1 ? "El interruptor «Abrir enlaces compatibles» de YouTube sigue encendido. Apágalo y vuelve atrás."
-                    : "Mira cómo se hace y luego hazlo igual. No hace falta desinstalar ni desactivar YouTube.");
-            btn.setText(tried1 ? "Abrir otra vez los ajustes de YouTube" : "Abrir los ajustes de YouTube");
+            kick.setText(I18n.t("PASO 1 DE ") + total);
+            title.setText(I18n.t("Quitarle los enlaces a YouTube"));
+            sub.setText(tried1 ? I18n.t("El interruptor «Abrir enlaces compatibles» de YouTube sigue encendido. Apágalo y vuelve atrás.")
+                    : I18n.t("Mira cómo se hace y luego hazlo igual. No hace falta desinstalar ni desactivar YouTube."));
+            btn.setText(tried1 ? I18n.t("Abrir otra vez los ajustes de YouTube") : I18n.t("Abrir los ajustes de YouTube"));
         } else if (!d2) {
             showDemo(a12() ? 2 : 0);
             kick.setText("PASO " + total + " DE " + total);
-            title.setText("Dárselos a YouTxuf");
-            sub.setText(has1 ? "Paso 1 hecho. Mira cómo se hace el último y hazlo igual." : "Mira cómo se hace y luego hazlo igual. Solo hay que hacerlo una vez.");
-            btn.setText(tried2 ? "Abrir otra vez los ajustes de YouTxuf" : "Abrir los ajustes de YouTxuf");
+            title.setText(I18n.t("Dárselos a YouTxuf"));
+            sub.setText(has1 ? I18n.t("Paso 1 hecho. Mira cómo se hace el último y hazlo igual.") : I18n.t("Mira cómo se hace y luego hazlo igual. Solo hay que hacerlo una vez."));
+            btn.setText(tried2 ? I18n.t("Abrir otra vez los ajustes de YouTxuf") : I18n.t("Abrir los ajustes de YouTxuf"));
             if (tried2) {
                 java.util.List<String> miss = act.missingLinkHosts();
-                sub.setText(act.linkSwitchOff() ? "Falta encender «Abrir enlaces compatibles» en YouTxuf y añadir los enlaces."
-                        : "Faltan por marcar en «Añadir enlace»: " + android.text.TextUtils.join(", ", miss));
+                sub.setText(act.linkSwitchOff() ? I18n.t("Falta encender «Abrir enlaces compatibles» en YouTxuf y añadir los enlaces.")
+                        : I18n.t("Faltan por marcar en «Añadir enlace»: ") + android.text.TextUtils.join(", ", miss));
             }
         } else {                     // los dos pasos hechos y aun así no se abren aquí
             showDemo(0);
             kick.setText("CASI");
-            title.setText("Enlaces de YouTube");
-            sub.setText("Los dos pasos están hechos, pero ahora mismo los enlaces se abren en «" + act.appLabel(act.linkHandler(MainActivity.LINK_TESTS[0][1])) + "». Mira en Configuración › Enlaces de YouTube quién abre cada uno.");
-            btn.setText("Cerrar");
+            title.setText(I18n.t("Enlaces de YouTube"));
+            sub.setText(I18n.t("Los dos pasos están hechos, pero ahora mismo los enlaces se abren en «") + act.appLabel(act.linkHandler(MainActivity.LINK_TESTS[0][1])) + I18n.t("». Mira en Configuración › Enlaces de YouTube quién abre cada uno."));
+            btn.setText(I18n.t("Cerrar"));
         }
     }
 
@@ -233,11 +233,11 @@ final class LinkWizard {
         if (allOk()) { close(); return; }
         if (!s1done()) {
             tried1 = true;
-            android.widget.Toast.makeText(act, a12() ? "Apaga «Abrir enlaces compatibles» y vuelve atrás" : "«Abrir de forma predeterminada» › «Borrar valores predeterminados»", android.widget.Toast.LENGTH_LONG).show();
+            android.widget.Toast.makeText(act, a12() ? I18n.t("Apaga «Abrir enlaces compatibles» y vuelve atrás") : I18n.t("«Abrir de forma predeterminada» › «Borrar valores predeterminados»"), android.widget.Toast.LENGTH_LONG).show();
             act.openOfficialYtSettings();
         } else if (!s2done()) {
             tried2 = true;
-            android.widget.Toast.makeText(act, "Enciende el interruptor › «Añadir enlace» › marca todas › «Añadir»", android.widget.Toast.LENGTH_LONG).show();
+            android.widget.Toast.makeText(act, I18n.t("Enciende el interruptor › «Añadir enlace» › marca todas › «Añadir»"), android.widget.Toast.LENGTH_LONG).show();
             act.openLinkSettings();
         } else close();
     }

@@ -25,6 +25,9 @@ Hecha sobre la web móvil de YouTube (`m.youtube.com`), con reproductor e interf
 - Listas de reproducción con panel de lista, Mix de música al elegir una canción, vídeo siguiente como en la app oficial.
 - Publicaciones con visor de imágenes a pantalla completa.
 - Envío a la tele (Chromecast) e inicio de sesión en teles con QR.
+- Seis idiomas: euskera, español, inglés, francés, chino e hindi; se elige al abrir la app por primera vez y se puede cambiar en los ajustes.
+- Aviso dentro de la app cuando hay una versión nueva en GitHub.
+- GIF visibles en los comentarios.
 - Tema oscuro y claro, animaciones de entrada, copia de seguridad de los ajustes.
 - Apartado «Cambios de YouTube para YouTxuf»: la app comprueba sola qué piezas de la web de YouTube siguen funcionando.
 

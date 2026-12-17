@@ -108,30 +108,33 @@ p{font-size:15px;color:#aaa;line-height:1.45;margin-top:8px}
     play: '<path d="M8.5 5.2v13.6L19.5 12z"/>'
   };
   var cfg = { pages: ['intro', 'done'], linksOk: false, anon: false }, at = -1;
+  /* textos: escritos en español; T() los cambia por el del idioma de la app (los manda la app en cfg.tr) */
+  var T = function (s) { return (cfg.tr && cfg.tr[s]) || s; };
+  var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
   var ART = {
-    intro: function () { return '<div class="scr">' + S(IC.play, 64, '#f00', true) + '<div class="bar"></div></div><div class="ad ad1">ANUNCIO</div><div class="ad ad2">AD</div><div class="ad ad3">PATROCINIO</div><div class="feat"><span>' + S(IC.shield, 16, '#fff') + 'Sin anuncios</span><span>' + S(IC.head, 16, '#fff') + 'Segundo plano</span><span>' + S(IC.down, 16, '#fff') + 'Descargas</span></div>'; },
-    links: function () { return '<div class="bub">¡Mira este vídeo!<b></b></div><div class="chip">' + S(IC.link, 15, '#fff') + 'youtu.be/…</div><img class="app" src="logo.png">' + (cfg.linksOk ? '<div class="okb">' + S(IC.check, 22, '#fff') + '</div>' : ''); },
-    notif: function () { return '<div class="bell">' + S(IC.bell, 66, '#e01010') + '</div><div class="nt a"><i></i>Nuevo vídeo de tu canal favorito</div><div class="nt b"><i></i>Descarga completada</div>'; },
+    intro: function () { return '<div class="scr">' + S(IC.play, 64, '#f00', true) + '<div class="bar"></div></div><div class="ad ad1">' + esc(T('ANUNCIO')) + '</div><div class="ad ad2">AD</div><div class="ad ad3">' + esc(T('PATROCINIO')) + '</div><div class="feat"><span>' + S(IC.shield, 16, '#fff') + esc(T('Sin anuncios')) + '</span><span>' + S(IC.head, 16, '#fff') + esc(T('Segundo plano')) + '</span><span>' + S(IC.down, 16, '#fff') + esc(T('Descargas')) + '</span></div>'; },
+    links: function () { return '<div class="bub">' + esc(T('¡Mira este vídeo!')) + '<b></b></div><div class="chip">' + S(IC.link, 15, '#fff') + 'youtu.be/…</div><img class="app" src="logo.png">' + (cfg.linksOk ? '<div class="okb">' + S(IC.check, 22, '#fff') + '</div>' : ''); },
+    notif: function () { return '<div class="bell">' + S(IC.bell, 66, '#e01010') + '</div><div class="nt a"><i></i>' + esc(T('Nuevo vídeo de tu canal favorito')) + '</div><div class="nt b"><i></i>' + esc(T('Descarga completada')) + '</div>'; },
     done: function () { return '<div class="rays"></div><img class="big" src="logo.png">'; }
   };
   var steps = function () { return cfg.pages.filter(function (p) { return p === 'links' || p === 'notif'; }); };
   var TXT = {
     intro: function () {
       var n = steps().length;
-      return { k: 'BIENVENIDO', h: 'Esto es YouTxuf', p: 'YouTube sin anuncios, a tu manera.' + (n ? ' Lo dejamos listo en ' + (n === 1 ? 'un paso.' : n + ' pasos.') : ''), b: 'Empezar', go: next };
+      return { k: T('BIENVENIDO'), h: T('Esto es YouTxuf'), p: T('YouTube sin anuncios, a tu manera.') + (n ? ' ' + (n === 1 ? T('Lo dejamos listo en un paso.') : T('Lo dejamos listo en {n} pasos.').replace('{n}', n)) : ''), b: T('Empezar'), go: next };
     },
     links: function () {
-      var st = steps(), k = 'PASO ' + (st.indexOf('links') + 1) + ' DE ' + st.length;
-      if (cfg.linksOk) return { k: k + ' · HECHO', h: 'Enlaces de YouTube', p: 'Los vídeos que te manden por WhatsApp, Telegram o el navegador ya se abren aquí.', b: 'Continuar', go: next, s: 'Repasar', sgo: function () { B.links(); } };
-      return { k: k, h: 'Enlaces de YouTube', p: 'Que los vídeos que te manden por WhatsApp o Telegram se abran aquí y no en la app de YouTube.', b: 'Configurar', go: function () { B.links(); }, s: 'Ahora no', sgo: next };
+      var st = steps(), k = T('PASO {i} DE {n}').replace('{i}', st.indexOf('links') + 1).replace('{n}', st.length);
+      if (cfg.linksOk) return { k: k + ' · ' + T('HECHO'), h: T('Enlaces de YouTube'), p: T('Los vídeos que te manden por WhatsApp, Telegram o el navegador ya se abren aquí.'), b: T('Continuar'), go: next, s: T('Repasar'), sgo: function () { B.links(); } };
+      return { k: k, h: T('Enlaces de YouTube'), p: T('Que los vídeos que te manden por WhatsApp o Telegram se abran aquí y no en la app de YouTube.'), b: T('Configurar'), go: function () { B.links(); }, s: T('Ahora no'), sgo: next };
     },
     notif: function () {
       var st = steps();
-      return { k: 'PASO ' + (st.indexOf('notif') + 1) + ' DE ' + st.length, h: 'Avisos', p: 'Controles con la pantalla apagada, el progreso de las descargas y los vídeos nuevos de tus canales.', b: 'Permitir', go: function () { B.notif(); }, s: 'Ahora no', sgo: next };
+      return { k: T('PASO {i} DE {n}').replace('{i}', st.indexOf('notif') + 1).replace('{n}', st.length), h: T('Avisos'), p: T('Controles con la pantalla apagada, el progreso de las descargas y los vídeos nuevos de tus canales.'), b: T('Permitir'), go: function () { B.notif(); }, s: T('Ahora no'), sgo: next };
     },
     done: function () {
-      return cfg.anon ? { k: 'HECHO', h: '¡Todo listo!', p: 'Solo queda iniciar sesión para tener tus suscripciones (o entrar sin cuenta).', b: 'Continuar', go: function () { B.finish(); } }
-                      : { k: 'HECHO', h: '¡Todo listo!', p: 'Ya puedes ver YouTube a tu manera.', b: 'Entrar', go: function () { B.finish(); } };
+      return cfg.anon ? { k: T('HECHO'), h: T('¡Todo listo!'), p: T('Solo queda iniciar sesión para tener tus suscripciones (o entrar sin cuenta).'), b: T('Continuar'), go: function () { B.finish(); } }
+                      : { k: T('HECHO'), h: T('¡Todo listo!'), p: T('Ya puedes ver YouTube a tu manera.'), b: T('Entrar'), go: function () { B.finish(); } };
     }
   };
   var fit = function () {      /* la escena (405×300) se escala a lo que quepa en la parte de arriba */

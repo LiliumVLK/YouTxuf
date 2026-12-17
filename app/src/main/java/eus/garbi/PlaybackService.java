@@ -95,7 +95,7 @@ public class PlaybackService extends Service {
         instance = this;
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CH) == null) {
-            NotificationChannel ch = new NotificationChannel(CH, "Reproducción", NotificationManager.IMPORTANCE_LOW);
+            NotificationChannel ch = new NotificationChannel(CH, I18n.t("Reproducción"), NotificationManager.IMPORTANCE_LOW);
             ch.setShowBadge(false);
             nm.createNotificationChannel(ch);
         }
@@ -165,13 +165,13 @@ public class PlaybackService extends Service {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH) : new Notification.Builder(this);
         b.setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle(title)
-                .setContentText(author.isEmpty() ? (playing ? "Reproduciendo" : "En pausa") : author)
+                .setContentText(author.isEmpty() ? (playing ? I18n.t("Reproduciendo") : I18n.t("En pausa")) : author)
                 .setContentIntent(open)
                 .setOngoing(playing)
                 .setShowWhen(false)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
-                .addAction(new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, playing ? R.drawable.ic_pause : R.drawable.ic_play), playing ? "Pausar" : "Reproducir", tog).build())
-                .addAction(new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_close), "Cerrar", stp).build())
+                .addAction(new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, playing ? R.drawable.ic_pause : R.drawable.ic_play), playing ? I18n.t("Pausar") : I18n.t("Reproducir"), tog).build())
+                .addAction(new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_close), I18n.t("Cerrar"), stp).build())
                 .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0, 1));
         android.graphics.Bitmap a = art;
         if (a != null && vid.equals(artFor)) b.setLargeIcon(a);

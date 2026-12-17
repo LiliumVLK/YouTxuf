@@ -85,7 +85,7 @@ final class TvLink {
                         String[] parts = a.substring(11).split("\\|", 2);
                         int port = HTTP_PORT;
                         try { port = Integer.parseInt(parts[0].trim()); } catch (Exception ignored) { }
-                        String name = parts.length > 1 && !parts[1].trim().isEmpty() ? parts[1].trim() : "Tele";
+                        String name = parts.length > 1 && !parts[1].trim().isEmpty() ? parts[1].trim() : I18n.t("Tele");
                         String ip = p.getAddress().getHostAddress();
                         if (out.put(ip, new Tv(ip, port, name)) == null) post(cb, out);
                     } catch (SocketTimeoutException ignored) { }
@@ -120,7 +120,7 @@ final class TvLink {
         try {
             JSONObject j = new JSONObject(get("http://" + ip + ":" + port + "/info", 900));
             if (!"youtxuf-tv".equals(j.optString("app"))) return null;
-            return new Tv(ip, port, j.optString("name", "Tele"));
+            return new Tv(ip, port, j.optString("name", I18n.t("Tele")));
         } catch (Exception e) { return null; }
     }
 

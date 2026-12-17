@@ -101,12 +101,12 @@ final class LoginScreen {
         col.addView(brand);
 
         boolean in = loggedIn();
-        TextView h = txt(in ? "Tu cuenta" : "Inicia sesión", 24, Th.c(0xFFF1F1F1), true);
+        TextView h = txt(in ? I18n.t("Tu cuenta") : I18n.t("Inicia sesión"), 24, Th.c(0xFFF1F1F1), true);
         h.setGravity(Gravity.CENTER);
         h.setPadding(0, dp(36), 0, dp(10));
         col.addView(h);
-        TextView sub = txt(in ? "Ya has iniciado sesión con una cuenta de Google. Puedes cambiar de cuenta o cerrar la sesión."
-                : "Usa tu cuenta de Google para ver tus suscripciones, tu historial, tus listas y tus vídeos que te gustan.", 15, Th.c(0xFFAAAAAA), false);
+        TextView sub = txt(in ? I18n.t("Ya has iniciado sesión con una cuenta de Google. Puedes cambiar de cuenta o cerrar la sesión.")
+                : I18n.t("Usa tu cuenta de Google para ver tus suscripciones, tu historial, tus listas y tus vídeos que te gustan."), 15, Th.c(0xFFAAAAAA), false);
         sub.setGravity(Gravity.CENTER);
         sub.setSingleLine(false);
         sub.setLineSpacing(0, 1.15f);
@@ -126,11 +126,11 @@ final class LoginScreen {
 
         List<String> known = known();
         for (String e : known) card.addView(accountRow(e, null, () -> signIn(e)));
-        card.addView(accountRow(null, "Elegir una cuenta del móvil", this::pick));
-        card.addView(accountRow(null, "Usar otra cuenta", () -> signIn("")));
+        card.addView(accountRow(null, I18n.t("Elegir una cuenta del móvil"), this::pick));
+        card.addView(accountRow(null, I18n.t("Usar otra cuenta"), () -> signIn("")));
 
         if (in) {
-            TextView out = txt("Cerrar sesión", 15, Th.c(0xFF3EA6FF), true);
+            TextView out = txt(I18n.t("Cerrar sesión"), 15, Th.c(0xFF3EA6FF), true);
             out.setGravity(Gravity.CENTER);
             out.setPadding(dp(16), dp(14), dp(16), dp(14));
             out.setBackground(new RippleDrawable(ColorStateList.valueOf(Th.c(0x223EA6FF)), null, new ColorDrawable(Th.c(0xFFFFFFFF))));
@@ -143,7 +143,7 @@ final class LoginScreen {
         View grow = new View(act);
         col.addView(grow, new LinearLayout.LayoutParams(1, 0, 1f));
 
-        TextView later = txt(in ? "Volver" : "Ahora no", 15, Th.c(0xFFF1F1F1), true);
+        TextView later = txt(in ? I18n.t("Volver") : I18n.t("Ahora no"), 15, Th.c(0xFFF1F1F1), true);
         later.setGravity(Gravity.CENTER);
         GradientDrawable lb = new GradientDrawable();
         lb.setCornerRadius(dp(24));
@@ -153,7 +153,7 @@ final class LoginScreen {
         LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-1, dp(48));
         ll.topMargin = dp(28);
         col.addView(later, ll);
-        TextView note = txt("La contraseña se escribe en la página de Google, nunca en esta app.", 12, Th.c(0xFF717171), false);
+        TextView note = txt(I18n.t("La contraseña se escribe en la página de Google, nunca en esta app."), 12, Th.c(0xFF717171), false);
         note.setSingleLine(false);
         note.setGravity(Gravity.CENTER);
         note.setPadding(0, dp(12), 0, 0);
@@ -202,7 +202,7 @@ final class LoginScreen {
             r.addView(tx, new LinearLayout.LayoutParams(0, -2, 1f));
         } else {
             ImageView ic = new ImageView(act);
-            ic.setImageResource(label.startsWith("Elegir") ? R.drawable.ic_account : R.drawable.ic_add_account);
+            ic.setImageResource(label.equals(I18n.t("Elegir una cuenta del móvil")) ? R.drawable.ic_account : R.drawable.ic_add_account);
             ic.setColorFilter(Th.c(0xFFF1F1F1));
             ic.setPadding(dp(8), dp(8), dp(8), dp(8));
             r.addView(ic, new LinearLayout.LayoutParams(dp(40), dp(40)));
@@ -231,8 +231,8 @@ final class LoginScreen {
         pending = true;
         pendingEmail = email == null ? "" : email;
         try {
-            String cont = "https://www.youtube.com/signin?action_handle_signin=true&app=m&hl=es&next=" + URLEncoder.encode("https://m.youtube.com/", "UTF-8");
-            String url = "https://accounts.google.com/ServiceLogin?service=youtube&uilel=3&passive=true&hl=es&continue=" + URLEncoder.encode(cont, "UTF-8");
+            String cont = "https://www.youtube.com/signin?action_handle_signin=true&app=m&hl=" + I18n.hl() + "&next=" + URLEncoder.encode("https://m.youtube.com/", "UTF-8");
+            String url = "https://accounts.google.com/ServiceLogin?service=youtube&uilel=3&passive=true&hl=" + I18n.hl() + "&continue=" + URLEncoder.encode(cont, "UTF-8");
             if (!pendingEmail.isEmpty()) {
                 String e = URLEncoder.encode(pendingEmail, "UTF-8");
                 url += "&Email=" + e + "&login_hint=" + e;
@@ -245,8 +245,8 @@ final class LoginScreen {
     private void signOut() {
         App.prefs.edit().putBoolean("loginAsked", true).apply();
         close(false);
-        act.coverLoad("https://m.youtube.com/logout?app=m&hl=es");
-        act.appSnack("Sesión cerrada");
+        act.coverLoad("https://m.youtube.com/logout?app=m&hl=" + I18n.hl());
+        act.appSnack(I18n.t("Sesión cerrada"));
     }
 
     /** Volver a YouTube después de la página de Google: si ya hay sesión, se apunta la cuenta. */

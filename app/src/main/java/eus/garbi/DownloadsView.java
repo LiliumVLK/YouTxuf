@@ -98,14 +98,14 @@ public final class DownloadsView {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(dp(4), dp(4) + statusBar(), dp(8), dp(4));
         bar.addView(iconBtn(R.drawable.ic_back, v -> close()), new LinearLayout.LayoutParams(dp(48), dp(48)));
-        TextView title = text("Descargas", 20, Th.c(0xFFF1F1F1), true);
+        TextView title = text(I18n.t("Descargas"), 20, Th.c(0xFFF1F1F1), true);
         title.setPadding(dp(8), 0, 0, 0);
         bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
         col.addView(bar);
         /* filtros */
         LinearLayout chipRow = new LinearLayout(act);
         chipRow.setPadding(dp(16), dp(4), dp(16), dp(10));
-        String[] names = {"Todo", "Vídeos", "Música"};
+        String[] names = {I18n.t("Todo"), I18n.t("Vídeos"), I18n.t("Música")};
         for (int i = 0; i < 3; i++) {
             final int k = i;
             TextView c = text(names[i], 14, Th.c(0xFFF1F1F1), true);
@@ -124,19 +124,19 @@ public final class DownloadsView {
         list.setPadding(0, 0, 0, dp(80));
         sv.addView(list);
         col.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
-        activeTitle = text("Descargando", 16, Th.c(0xFFF1F1F1), true);
+        activeTitle = text(I18n.t("Descargando"), 16, Th.c(0xFFF1F1F1), true);
         activeTitle.setPadding(dp(16), dp(6), dp(16), dp(6));
         list.addView(activeTitle);
         activeBox = new LinearLayout(act);
         activeBox.setOrientation(LinearLayout.VERTICAL);
         list.addView(activeBox);
-        TextView doneTitle = text("Descargadas", 16, Th.c(0xFFF1F1F1), true);
+        TextView doneTitle = text(I18n.t("Descargadas"), 16, Th.c(0xFFF1F1F1), true);
         doneTitle.setPadding(dp(16), dp(14), dp(16), dp(6));
         list.addView(doneTitle);
         /* reproducir seguido lo que se ve en la lista (según el filtro): en orden o al azar */
         playRow = new LinearLayout(act);
         playRow.setPadding(dp(16), dp(2), dp(16), dp(10));
-        String[] pn = {"Reproducir todo", "Aleatorio"};
+        String[] pn = {I18n.t("Reproducir todo"), I18n.t("Aleatorio")};
         int[] pi = {R.drawable.ic_play, R.drawable.ic_shuffle};
         for (int i = 0; i < 2; i++) {
             final boolean shuf = i == 1;
@@ -162,7 +162,7 @@ public final class DownloadsView {
         doneBox = new LinearLayout(act);
         doneBox.setOrientation(LinearLayout.VERTICAL);
         list.addView(doneBox);
-        empty = text("Todavía no has descargado nada.\nUsa el botón de descarga de cualquier vídeo.", 14, Th.c(0xFFAAAAAA), false);
+        empty = text(I18n.t("Todavía no has descargado nada.\nUsa el botón de descarga de cualquier vídeo."), 14, Th.c(0xFFAAAAAA), false);
         empty.setGravity(Gravity.CENTER);
         empty.setPadding(dp(24), dp(40), dp(24), dp(24));
         list.addView(empty);
@@ -247,7 +247,7 @@ public final class DownloadsView {
         TextView st = text("", 12, Th.c(0xFFAAAAAA), false);
         tx.addView(st);
         row.addView(tx, new LinearLayout.LayoutParams(0, -2, 1f));
-        row.addView(iconBtn(R.drawable.ic_close, v -> { j.cancel = true; ((TextView) st).setText("Cancelando…"); }), new LinearLayout.LayoutParams(dp(44), dp(44)));
+        row.addView(iconBtn(R.drawable.ic_close, v -> { j.cancel = true; ((TextView) st).setText(I18n.t("Cancelando…")); }), new LinearLayout.LayoutParams(dp(44), dp(44)));
         return new View[]{row, pb, st};
     }
 
@@ -284,7 +284,7 @@ public final class DownloadsView {
         if (playRow != null) playRow.setVisibility(files.size() > 1 ? View.VISIBLE : View.GONE);
         doneBox.removeAllViews();
         empty.setVisibility(files.isEmpty() && DownloadService.pending() == 0 ? View.VISIBLE : View.GONE);
-        SimpleDateFormat df = new SimpleDateFormat("d MMM yyyy", new Locale("es", "ES"));
+        SimpleDateFormat df = new SimpleDateFormat("d MMM yyyy", I18n.locale());
         for (File f : files) {
             boolean video = isVideo(f);
             LinearLayout row = new LinearLayout(act);
@@ -375,8 +375,8 @@ public final class DownloadsView {
             Intent i = new Intent(Intent.ACTION_VIEW);
             i.setDataAndType(uri(f), isVideo(f) ? "video/*" : "audio/*");
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            act.startActivity(Intent.createChooser(i, "Abrir con"));
-        } catch (Exception e) { toast("No hay ninguna app para abrirlo"); }
+            act.startActivity(Intent.createChooser(i, I18n.t("Abrir con")));
+        } catch (Exception e) { toast(I18n.t("No hay ninguna app para abrirlo")); }
     }
 
     private void share(File f) {
@@ -385,8 +385,8 @@ public final class DownloadsView {
             i.setType(isVideo(f) ? "video/*" : "audio/*");
             i.putExtra(Intent.EXTRA_STREAM, uri(f));
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            act.startActivity(Intent.createChooser(i, "Compartir"));
-        } catch (Exception e) { toast("No se ha podido compartir"); }
+            act.startActivity(Intent.createChooser(i, I18n.t("Compartir")));
+        } catch (Exception e) { toast(I18n.t("No se ha podido compartir")); }
     }
 
     private void toast(String s) { android.widget.Toast.makeText(act, s, android.widget.Toast.LENGTH_SHORT).show(); }
@@ -407,10 +407,10 @@ public final class DownloadsView {
         sheet.setClickable(true);
         Runnable dismiss = () -> root.removeView(scrim);
         scrim.setOnClickListener(v -> dismiss.run());
-        sheet.addView(sheetRow(R.drawable.ic_play, "Reproducir", () -> { dismiss.run(); openFile(f); }));
-        sheet.addView(sheetRow(R.drawable.ic_open, "Abrir con otra app", () -> { dismiss.run(); openWith(f); }));
-        sheet.addView(sheetRow(R.drawable.ic_share, "Compartir", () -> { dismiss.run(); share(f); }));
-        sheet.addView(sheetRow(R.drawable.ic_delete, "Borrar", () -> { dismiss.run(); confirmDelete(f); }));
+        sheet.addView(sheetRow(R.drawable.ic_play, I18n.t("Reproducir"), () -> { dismiss.run(); openFile(f); }));
+        sheet.addView(sheetRow(R.drawable.ic_open, I18n.t("Abrir con otra app"), () -> { dismiss.run(); openWith(f); }));
+        sheet.addView(sheetRow(R.drawable.ic_share, I18n.t("Compartir"), () -> { dismiss.run(); share(f); }));
+        sheet.addView(sheetRow(R.drawable.ic_delete, I18n.t("Borrar"), () -> { dismiss.run(); confirmDelete(f); }));
         scrim.addView(sheet, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         root.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
         sheet.setTranslationY(dp(300));
@@ -445,19 +445,19 @@ public final class DownloadsView {
         bg.setColor(Th.c(0xFF212121)); bg.setCornerRadius(dp(12));
         card.setBackground(bg);
         card.setPadding(dp(24), dp(22), dp(12), dp(8));
-        card.addView(text("¿Borrar esta descarga?", 18, Th.c(0xFFF1F1F1), true));
+        card.addView(text(I18n.t("¿Borrar esta descarga?"), 18, Th.c(0xFFF1F1F1), true));
         TextView m = text(f.getName(), 14, Th.c(0xFFAAAAAA), false);
         m.setPadding(0, dp(10), dp(12), dp(14));
         card.addView(m);
         LinearLayout row = new LinearLayout(act);
         row.setGravity(Gravity.END);
-        TextView no = text("Cancelar", 14, Th.c(0xFF3EA6FF), true), yes = text("Borrar", 14, Th.c(0xFF3EA6FF), true);
+        TextView no = text(I18n.t("Cancelar"), 14, Th.c(0xFF3EA6FF), true), yes = text(I18n.t("Borrar"), 14, Th.c(0xFF3EA6FF), true);
         no.setPadding(dp(16), dp(12), dp(16), dp(12));
         yes.setPadding(dp(16), dp(12), dp(16), dp(12));
         no.setOnClickListener(v -> root.removeView(dlg));
         yes.setOnClickListener(v -> {
             root.removeView(dlg);
-            if (f.delete()) { toast("Borrado"); loadFiles(); } else toast("No se ha podido borrar");
+            if (f.delete()) { toast(I18n.t("Borrado")); loadFiles(); } else toast(I18n.t("No se ha podido borrar"));
         });
         row.addView(no); row.addView(yes);
         card.addView(row, new LinearLayout.LayoutParams(-1, -2));

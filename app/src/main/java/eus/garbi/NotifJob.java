@@ -99,8 +99,8 @@ public class NotifJob extends JobService {
         NotificationManager nm = (NotificationManager) c.getSystemService(NOTIFICATION_SERVICE);
         if (nm == null) return;
         if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CH) == null) {
-            NotificationChannel ch = new NotificationChannel(CH, "Notificaciones de YouTxuf", NotificationManager.IMPORTANCE_DEFAULT);
-            ch.setDescription("Respuestas, me gusta, menciones y vídeos nuevos de tus canales");
+            NotificationChannel ch = new NotificationChannel(CH, I18n.t("Notificaciones de YouTxuf"), NotificationManager.IMPORTANCE_DEFAULT);
+            ch.setDescription(I18n.t("Respuestas, me gusta, menciones y vídeos nuevos de tus canales"));
             nm.createNotificationChannel(ch);
         }
         int shown = 0;
@@ -116,8 +116,8 @@ public class NotifJob extends JobService {
             PendingIntent pi = PendingIntent.getActivity(c, msg.hashCode(), it, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             boolean quiet = quietNow(pr);
             if (quiet && Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CH + "_q") == null) {
-                NotificationChannel q = new NotificationChannel(CH + "_q", "Notificaciones de YouTxuf (en silencio)", NotificationManager.IMPORTANCE_LOW);
-                q.setDescription("Las mismas notificaciones, sin sonido ni vibración, en las horas de silencio");
+                NotificationChannel q = new NotificationChannel(CH + "_q", I18n.t("Notificaciones de YouTxuf (en silencio)"), NotificationManager.IMPORTANCE_LOW);
+                q.setDescription(I18n.t("Las mismas notificaciones, sin sonido ni vibración, en las horas de silencio"));
                 nm.createNotificationChannel(q);
             }
             Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, quiet ? CH + "_q" : CH) : new Notification.Builder(c);
@@ -167,7 +167,7 @@ public class NotifJob extends JobService {
                 if (auth.length() > 0) auth.append(' ');
                 auth.append(sd[0]).append(' ').append(ts).append('_').append(MainActivity.sha1Hex(in)).append(us.isEmpty() ? "" : "_u");
             }
-            JSONObject cl = new JSONObject().put("clientName", "WEB").put("clientVersion", "2.20251201.01.00").put("hl", "es").put("gl", "ES");
+            JSONObject cl = new JSONObject().put("clientName", "WEB").put("clientVersion", "2.20251201.01.00").put("hl", "es".equals(I18n.lang()) || "eu".equals(I18n.lang()) ? "es" : "en").put("gl", I18n.gl());
             String visitor = yc.optString("VISITOR_DATA", "");
             if (!visitor.isEmpty()) cl.put("visitorData", visitor);
             JSONObject req = new JSONObject().put("notificationsMenuRequestType", "NOTIFICATIONS_MENU_REQUEST_TYPE_INBOX")
