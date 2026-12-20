@@ -31,16 +31,28 @@ const baseTitle = (title) => {
   const b = (title || '').replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/\s+-\s+(remaster(ed)?|single version|album version|radio edit|mono|stereo|\d{4} remaster).*$/i, ' ');
   return norm(b) || norm(title);
 };
-/** ¿Ese vídeo (su título y su canal) es esa canción de ese artista? */
+/** Los nombres que firman un vídeo: los del canal y los que van en el título separados por guion, barra o paréntesis. */
+const credited = (vName, vAuthor) => {
+  const up = (vAuthor || '').replace(/\s*-\s*topic\s*$/i, '').replace(/\s*vevo\s*$/i, '');
+  const out = new Set(artists(up));
+  const whole = norm(up), glued = whole.replace(/ /g, '');
+  if (whole) out.add(whole);
+  out.add('~' + glued);
+  for (const suf of ['official', 'oficial', 'music', 'musica', 'tv', 'band', 'channel', 'videos']) if (glued.endsWith(suf) && glued.length > suf.length + 1) out.add('~' + glued.slice(0, -suf.length));
+  for (const part of (vName || '').split(/\s+[-–—|:•~]\s+|[()\[\]]|\s+by\s+/i)) for (const a of artists(part)) out.add(a);
+  return out;
+};
+/** ¿Ese vídeo (su título y su canal) es esa canción de ese artista? El artista tiene que firmar el vídeo: que su nombre
+ *  aparezca dentro de otro («Rock All Stars») no vale. Tampoco valen covers, directos, karaokes… si el título no lo dice. */
 export const matches = (artist, title, vName, vAuthor) => {
-  const name = norm(vName), up = norm(vAuthor).replace(/ topic$/, '').replace(/ vevo$/, '');
+  const name = norm(vName);
   const nt = norm(title), bt = baseTitle(title), as = artists(artist);
   if (!nt || !as.length) return false;      // sin artista concreto no se puede comprobar: no se acepta
   let tOk = has(name, nt) || has(name, bt);
   if (!tOk && bt) tOk = bt.split(' ').every((w) => has(name, w));
   if (!tOk) return false;
-  const aOk = as.some((a) => has(up, a) || has(name, a) || up.replace(/ /g, '') === a.replace(/ /g, ''));
-  if (!aOk) return false;
+  const cr = credited(vName, vAuthor);
+  if (!as.some((a) => cr.has(a) || cr.has('~' + a.replace(/ /g, '')))) return false;
   const want = nt + ' ' + norm(artist);
   return !OTHER.some((w) => has(name, w) && !has(want, w));
 };
