@@ -39,12 +39,13 @@ jobs:
           BASE=https://data.metabrainz.org/pub/musicbrainz/data/fullexport
           LATEST=$(curl -sSfL $BASE/LATEST)
           echo "Copia de MusicBrainz: $LATEST"
-          curl -sSfL --retry 5 "$BASE/$LATEST/mbdump.tar.bz2" | java -Xmx6g -cp $CP Indice /dev/stdin index.db 0 sin-indices
+          curl -sSfL --retry 5 "$BASE/$LATEST/mbdump.tar.bz2" | java -Xmx6g -cp $CP Indice /dev/stdin index.db 1 sin-indices
           ls -la index.db
+          rm -f index.db.st
       - name: Catálogo a trozos
         run: |
           CP=out:lib/sqlite.jar:lib/compress.jar:lib/xz.jar:lib/slf4j.jar
-          java -Xmx10g -cp $CP NubeBuilder index.db nube
+          java -Xmx12g -cp $CP NubeBuilder index.db nube
           ls -la nube
           cat nube/nube.json
       - name: Subir a las descargas
@@ -53,10 +54,10 @@ jobs:
         run: |
           gh release view catalogo >/dev/null 2>&1 || gh release create catalogo --title "Catálogo de MusicBrainz para YouTxuf" --notes "Discos de MusicBrainz preparados para que YouTxuf busque a trozos, sin servidor. Se rehace cada mes."
           # primero los archivos nuevos (con su fecha en el nombre), después nube.json, que dice cuáles valen
-          gh release upload catalogo nube/nube-terms-*.bin nube/nube-dict-*.bin nube/nube-dict-*.idx --clobber
+          gh release upload catalogo nube/nube-terms-*.bin nube/nube-dict-*.bin nube/nube-dict-*.idx nube/nube-tracks-* --clobber
           gh release upload catalogo nube/nube.json --clobber
           # y fuera los de versiones anteriores
-          KEEP=$(ls nube | grep -E '^nube-(terms|dict)-' | tr '\n' ' ')
+          KEEP=$(ls nube | grep -E '^nube-(terms|dict|tracks)-' | tr '\n' ' ')
           for a in $(gh release view catalogo --json assets -q '.assets[].name'); do
             case "$a" in nube.json) ;; *) echo " $KEEP " | grep -q " $a " || gh release delete-asset catalogo "$a" -y ;; esac
           done

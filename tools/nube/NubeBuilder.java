@@ -37,13 +37,13 @@ public class NubeBuilder {
         String fTerms = "nube-terms-" + tag + ".bin", fDict = "nube-dict-" + tag + ".bin", fIdx = "nube-dict-" + tag + ".idx";
 
         // 1. las fichas, ordenadas de la más conocida a la menos (así cada palabra tiene primero lo que más se busca)
-        int[] order;
-        int[] nArr = new int[total];
+        int[] idOf = new int[total];
         byte[][] rec = new byte[total][];
         String[][] text = new String[total][];
         int i = 0;
-        try (ResultSet r = c.createStatement().executeQuery("SELECT gid,title,artist,type,sec,year,n FROM album ORDER BY n DESC, id")) {
+        try (ResultSet r = c.createStatement().executeQuery("SELECT gid,title,artist,type,sec,year,n,id FROM album ORDER BY n DESC, id")) {
             while (r.next()) {
+                idOf[i] = r.getInt(8);
                 byte[] gid = r.getBytes(1);
                 String title = r.getString(2) == null ? "" : r.getString(2), artist = r.getString(3) == null ? "" : r.getString(3);
                 ByteArrayOutputStream b = new ByteArrayOutputStream(80);
@@ -59,6 +59,10 @@ public class NubeBuilder {
                 if (++i % 1000000 == 0) System.out.println("  fichas " + i + " · " + secs(t0));
             }
         }
+        boolean withTracks = false;
+        try (ResultSet r = c.createStatement().executeQuery("SELECT v FROM meta WHERE k='tracks'")) { if (r.next()) withTracks = "1".equals(r.getString(1)); }
+        String tracksJson = "";
+        if (withTracks) tracksJson = tracks(c, out, tag, rec, idOf, t0);
         c.close();
 
         // 2. palabra → discos (por su puesto en el orden de arriba)
@@ -131,10 +135,128 @@ public class NubeBuilder {
             head.write(idxOut.toByteArray());
             try (FileOutputStream f = new FileOutputStream(new File(out, fIdx))) { f.write(deflate(d, head.toByteArray())); }
             String json = "{\"v\":1,\"stamp\":\"" + stamp + "\",\"terms_file\":\"" + fTerms + "\",\"dict_file\":\"" + fDict + "\",\"idx_file\":\"" + fIdx + "\",\"albums\":" + total + ",\"terms\":" + terms.size() + ",\"blocks\":" + blocks
-                    + ",\"termsBytes\":" + tOff + ",\"dictBytes\":" + dOff + "}\n";
+                    + ",\"termsBytes\":" + tOff + ",\"dictBytes\":" + dOff + tracksJson + "}\n";
             try (FileOutputStream f = new FileOutputStream(new File(out, "nube.json"))) { f.write(json.getBytes(StandardCharsets.UTF_8)); }
             System.out.println(json.trim() + " · " + secs(t0));
         }
+    }
+
+    /**
+     * Las canciones de cada disco (de su edición oficial más antigua), por gid:
+     *  nube-tracks-X.bin  trozos comprimidos de 64 discos, ordenados por gid; cada disco: su ficha (como en terms) y sus canciones
+     *                     (nº, y por canción: disco, posición, segundos, título, artista o "" si es el del disco)
+     *  nube-tracks-X.dir  por trozo: primer gid, dónde y cuánto; en bloques comprimidos de 256 trozos
+     *  nube-tracks-X.idx  (pequeño, se guarda en el móvil) por bloque del .dir: primer gid, dónde y cuánto
+     */
+    static String tracks(Connection c, File out, String tag, byte[][] rec, int[] idOf, long t0) throws Exception {
+        int maxId = 0;
+        for (int id : idOf) maxId = Math.max(maxId, id);
+        int[] rankOfId = new int[maxId + 1];
+        Arrays.fill(rankOfId, -1);
+        for (int k = 0; k < idOf.length; k++) rankOfId[idOf[k]] = k;
+        byte[][] trk = new byte[rec.length][];
+        int[] nTr = new int[rec.length];
+        // las canciones de cada disco, en el orden en que vienen (luego se ordenan por disco y posición)
+        int cur = -1;
+        ArrayList<Object[]> list = new ArrayList<>();
+        long rows = 0;
+        try (Statement st = c.createStatement()) {
+            st.setFetchSize(10000);
+            try (ResultSet r = st.executeQuery("SELECT rg,disc,pos,name,secs,artist FROM track ORDER BY rg")) {
+                while (true) {
+                    boolean more = r.next();
+                    int rg = more ? r.getInt(1) : -2;
+                    if (rg != cur && cur >= 0 && !list.isEmpty()) {
+                        int rank = cur < rankOfId.length ? rankOfId[cur] : -1;
+                        if (rank >= 0) { trk[rank] = encodeTracks(list, rec[rank]); nTr[rank] = list.size(); }
+                        list.clear();
+                    }
+                    if (!more) break;
+                    cur = rg;
+                    list.add(new Object[]{r.getInt(2), r.getInt(3), r.getString(4), r.getInt(5), r.getString(6)});
+                    if (++rows % 5000000 == 0) System.out.println("  canciones " + rows + " · " + secs(t0));
+                }
+            }
+        }
+        System.out.println("canciones: " + rows + " · " + secs(t0));
+        // los discos con canciones, ordenados por gid
+        Integer[] ord;
+        {
+            ArrayList<Integer> l = new ArrayList<>();
+            for (int k = 0; k < rec.length; k++) if (trk[k] != null) l.add(k);
+            ord = l.toArray(new Integer[0]);
+        }
+        Arrays.sort(ord, (x, y) -> cmpGid(rec[x], rec[y]));
+        String fBin = "nube-tracks-" + tag + ".bin", fDir = "nube-tracks-" + tag + ".dir", fIdx = "nube-tracks-" + tag + ".idx";
+        Deflater d = new Deflater(6);
+        long off = 0, dirOff = 0;
+        int chunks = 0, pieces = 0, inPiece = 0;
+        ByteArrayOutputStream piece = new ByteArrayOutputStream(), top = new ByteArrayOutputStream(), raw = new ByteArrayOutputStream(1 << 16);
+        byte[] pieceFirst = null;
+        try (BufferedOutputStream bo = new BufferedOutputStream(new FileOutputStream(new File(out, fBin)), 1 << 20);
+             BufferedOutputStream dout = new BufferedOutputStream(new FileOutputStream(new File(out, fDir)), 1 << 20)) {
+            for (int s = 0; s < ord.length; s += 64) {
+                raw.reset();
+                int e = Math.min(ord.length, s + 64);
+                for (int k = s; k < e; k++) { raw.write(rec[ord[k]]); raw.write(trk[ord[k]]); }
+                byte[] z = deflate(d, raw.toByteArray());
+                bo.write(z);
+                byte[] first = Arrays.copyOf(rec[ord[s]], 16);
+                if (inPiece == 0) pieceFirst = first;
+                piece.write(first); varlong(piece, off); varint(piece, z.length);
+                off += z.length;
+                chunks++;
+                if (++inPiece == 256) { dirOff += flushPiece(d, dout, piece, top, pieceFirst, dirOff); inPiece = 0; pieces++; }
+            }
+            if (inPiece > 0) { dirOff += flushPiece(d, dout, piece, top, pieceFirst, dirOff); pieces++; }
+        }
+        ByteArrayOutputStream head = new ByteArrayOutputStream();
+        varint(head, pieces);
+        head.write(top.toByteArray());
+        try (FileOutputStream f = new FileOutputStream(new File(out, fIdx))) { f.write(deflate(d, head.toByteArray())); }
+        for (int k = 0; k < trk.length; k++) trk[k] = null;
+        System.out.println("canciones escritas: " + ord.length + " discos, " + chunks + " trozos, " + off + " bytes · " + secs(t0));
+        return ",\"tracks_file\":\"" + fBin + "\",\"tracks_dir\":\"" + fDir + "\",\"tracks_idx\":\"" + fIdx + "\",\"tracksAlbums\":" + ord.length + ",\"tracksBytes\":" + off;
+    }
+
+    static byte[] encodeTracks(ArrayList<Object[]> l, byte[] rec) throws IOException {
+        l.sort((a, b) -> { int x = Integer.compare((Integer) a[0], (Integer) b[0]); return x != 0 ? x : Integer.compare((Integer) a[1], (Integer) b[1]); });
+        String albumArtist = recArtist(rec);
+        ByteArrayOutputStream b = new ByteArrayOutputStream(l.size() * 30);
+        varint(b, l.size());
+        for (Object[] t : l) {
+            varint(b, (Integer) t[0]); varint(b, (Integer) t[1]); varint(b, Math.max(0, (Integer) t[3]));
+            str(b, t[2] == null ? "" : (String) t[2]);
+            String a = t[4] == null ? "" : (String) t[4];
+            str(b, a.equals(albumArtist) ? "" : a);
+        }
+        return b.toByteArray();
+    }
+
+    /** El artista de una ficha (lo último que lleva). */
+    static String recArtist(byte[] r) {
+        int p = 17;
+        p = skipVar(r, p); p += 2; p = skipVar(r, p);
+        int[] q = {p};
+        readStr(r, q);
+        return readStr(r, q);
+    }
+    static int skipVar(byte[] r, int p) { while ((r[p] & 0x80) != 0) p++; return p + 1; }
+    static String readStr(byte[] r, int[] q) {
+        long v = 0; int s = 0; int p = q[0];
+        while (true) { int x = r[p++] & 0xFF; v |= (long) (x & 0x7F) << s; if ((x & 0x80) == 0) break; s += 7; }
+        String out = new String(r, p, (int) v, StandardCharsets.UTF_8);
+        q[0] = p + (int) v;
+        return out;
+    }
+    static int cmpGid(byte[] a, byte[] b) { for (int k = 0; k < 16; k++) { int x = (a[k] & 0xFF) - (b[k] & 0xFF); if (x != 0) return x; } return 0; }
+
+    static long flushPiece(Deflater d, OutputStream o, ByteArrayOutputStream piece, ByteArrayOutputStream top, byte[] first, long off) throws IOException {
+        byte[] z = deflate(d, piece.toByteArray());
+        o.write(z);
+        piece.reset();
+        top.write(first); varlong(top, off); varint(top, z.length);
+        return z.length;
     }
 
     static long flushBlock(Deflater d, OutputStream db, ByteArrayOutputStream block, ByteArrayOutputStream idx, String first, long off) throws IOException {
