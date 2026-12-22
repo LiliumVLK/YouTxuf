@@ -1,0 +1,62 @@
+name: Catálogo de MusicBrainz en la nube
+# Baja la copia oficial más reciente de MusicBrainz, prepara el catálogo para que YouTxuf busque a trozos
+# y lo deja en las descargas (release «catalogo»). Cada mes, a mano desde Actions o al cambiar el programa.
+on:
+  schedule:
+    - cron: '17 4 3 * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/nube/**', '.github/workflows/nube.yml']
+permissions:
+  contents: write
+concurrency: nube
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Librerías
+        run: |
+          mkdir -p lib
+          curl -sSfL -o lib/sqlite.jar https://repo1.maven.org/maven2/org/xerial/sqlite-jdbc/3.46.1.0/sqlite-jdbc-3.46.1.0.jar
+          curl -sSfL -o lib/compress.jar https://repo1.maven.org/maven2/org/apache/commons/commons-compress/1.21/commons-compress-1.21.jar
+          curl -sSfL -o lib/xz.jar https://repo1.maven.org/maven2/org/tukaani/xz/1.9/xz-1.9.jar
+          curl -sSfL -o lib/slf4j.jar https://repo1.maven.org/maven2/org/slf4j/slf4j-api/1.7.36/slf4j-api-1.7.36.jar
+      - name: Compilar
+        run: |
+          CP=lib/sqlite.jar:lib/compress.jar:lib/xz.jar:lib/slf4j.jar
+          mkdir -p out
+          javac -cp $CP -d out tools/nube/src/eus/garbi/cat/*.java tools/nube/Indice.java tools/nube/NubeBuilder.java
+      - name: Índice de discos desde la copia de MusicBrainz
+        run: |
+          CP=out:lib/sqlite.jar:lib/compress.jar:lib/xz.jar:lib/slf4j.jar
+          BASE=https://data.metabrainz.org/pub/musicbrainz/data/fullexport
+          LATEST=$(curl -sSfL $BASE/LATEST)
+          echo "Copia de MusicBrainz: $LATEST"
+          curl -sSfL --retry 5 "$BASE/$LATEST/mbdump.tar.bz2" | java -Xmx6g -cp $CP Indice /dev/stdin index.db 0 sin-indices
+          ls -la index.db
+      - name: Catálogo a trozos
+        run: |
+          CP=out:lib/sqlite.jar:lib/compress.jar:lib/xz.jar:lib/slf4j.jar
+          java -Xmx10g -cp $CP NubeBuilder index.db nube
+          ls -la nube
+          cat nube/nube.json
+      - name: Subir a las descargas
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view catalogo >/dev/null 2>&1 || gh release create catalogo --title "Catálogo de MusicBrainz para YouTxuf" --notes "Discos de MusicBrainz preparados para que YouTxuf busque a trozos, sin servidor. Se rehace cada mes."
+          # primero los archivos nuevos (con su fecha en el nombre), después nube.json, que dice cuáles valen
+          gh release upload catalogo nube/nube-terms-*.bin nube/nube-dict-*.bin nube/nube-dict-*.idx --clobber
+          gh release upload catalogo nube/nube.json --clobber
+          # y fuera los de versiones anteriores
+          KEEP=$(ls nube | grep -E '^nube-(terms|dict)-' | tr '\n' ' ')
+          for a in $(gh release view catalogo --json assets -q '.assets[].name'); do
+            case "$a" in nube.json) ;; *) echo " $KEEP " | grep -q " $a " || gh release delete-asset catalogo "$a" -y ;; esac
+          done
