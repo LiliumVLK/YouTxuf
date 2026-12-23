@@ -1,0 +1,38 @@
+name: Copia del catálogo en Hugging Face
+# Copia de respaldo: lo que hay en las descargas «catalogo» se sube también a Hugging Face (necesita el secreto HF_TOKEN).
+on:
+  workflow_run:
+    workflows: ['Catálogo de MusicBrainz en la nube']
+    types: [completed]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/nube/hf.py', '.github/workflows/hf.yml']
+permissions:
+  contents: read
+concurrency: hf
+jobs:
+  copy:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sin clave de Hugging Face
+        if: ${{ env.HF_TOKEN == '' }}
+        run: echo "Falta el secreto HF_TOKEN en Settings › Secrets and variables › Actions" 
+      - name: Bajar el catálogo de las descargas
+        if: ${{ env.HF_TOKEN != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p nube
+          gh release download catalogo -D nube -R ${{ github.repository }}
+          ls -la nube
+      - name: Subir a Hugging Face
+        if: ${{ env.HF_TOKEN != '' }}
+        run: |
+          pip install -q huggingface_hub
+          python3 tools/nube/hf.py nube
